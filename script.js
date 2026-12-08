@@ -1,0 +1,1552 @@
+/* =========================================
+   SECURE QR GENERATOR V3.1
+   AES-256-GCM + SUPABASE
+   Multi-language + Single Page Navigation
+========================================= */
+
+// SUPABASE CONFIG
+const SUPABASE_URL = "https://okbriydpndiwlkjacyps.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Hm8dDWFSl1Wd-A9W-umYAQ_RGd3SOSz";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+let currentQR = null;
+let scanner = null;
+let activeObjectURL = null;
+let currentLanguage = "en";
+let scannerStarting = false;
+
+// HELPERS
+
+function el(id) {
+    return document.getElementById(id);
+}
+
+function t(key) {
+    return translations[currentLanguage]?.[key]
+        || translations.en[key]
+        || key;
+}
+
+function showMessage(id, message, error = false) {
+    const element = el(id);
+    if (!element) return;
+
+    element.textContent = message;
+    element.classList.toggle("error", error);
+}
+
+function getHistory() {
+    try {
+        return JSON.parse(
+            localStorage.getItem("secureQRHistory") || "[]"
+        );
+    } catch {
+        return [];
+    }
+}
+
+function saveHistory(item) {
+    const history = getHistory().filter(
+        old => old.id !== item.id
+    );
+
+    history.unshift(item);
+
+    localStorage.setItem(
+        "secureQRHistory",
+        JSON.stringify(history.slice(0, 50))
+    );
+
+    loadHistory();
+}
+
+// =========================================
+// TRANSLATIONS
+// =========================================
+
+const translations = {
+
+    en: {
+        workspace: "WORKSPACE",
+        preferences: "PREFERENCES",
+        dashboard: "Dashboard",
+        generator: "Generate QR",
+        scanner: "QR Scanner",
+        history: "QR History",
+        settings: "Settings",
+        encrypted: "● End-to-end encrypted",
+        subtitle: "SECURE FILE SHARING",
+        protected: "🔒 Protected",
+        welcome: "WELCOME TO SECURE QR",
+        bannerTitle: "Your content.<br>Your privacy.",
+        bannerDescription: "Create password-protected QR codes and share them securely.",
+        createQR: "Create Secure QR →",
+        totalQR: "Total QR Codes",
+        savedHistory: "Saved History",
+        encryption: "Encryption",
+        createNew: "CREATE NEW",
+        generateTitle: "Generate Secure QR",
+        generateDescription: "Choose your content and protect it with a password.",
+        contentType: "Content Type",
+        textOption: "Text / Message",
+        urlOption: "Website URL",
+        fileOption: "Upload File",
+        enterText: "Enter Text",
+        messagePlaceholder: "Write your private message here...",
+        websiteURL: "Website URL",
+        chooseFile: "Choose File",
+        maxSize: "Maximum file size: 25 MB",
+        createPassword: "Create Password",
+        confirmPassword: "Confirm Password",
+        passwordPlaceholder: "Minimum 8 characters",
+        confirmPlaceholder: "Confirm password",
+        securityNote: "🔒 Your content is encrypted before cloud upload. Your password is never stored.",
+        generateButton: "Generate Secure QR →",
+        yourQRCode: "YOUR QR CODE",
+        qrPreview: "QR Preview",
+        qrWaiting: "Your secure QR code will appear here.",
+        downloadQR: "Download QR Code",
+        scanInstruction: "Scan using any standard mobile QR scanner.",
+        scanEyebrow: "SCAN QR CODE",
+        scannerTitle: "QR Code Scanner",
+        scannerDescription: "Scan a Secure QR code using your camera or upload a QR image.",
+        startCamera: "Start Camera",
+        stopCamera: "Stop Camera",
+        uploadQR: "Upload QR Image",
+        savedCodes: "YOUR SAVED CODES",
+        historyTitle: "QR Generation History",
+        historyDescription: "Your recently generated QR codes on this browser.",
+        noHistory: "No history available.",
+        personalize: "PERSONALIZE",
+        settingsTitle: "Settings",
+        language: "Language",
+        languageDescription: "Choose your preferred language.",
+        appearance: "Appearance",
+        appearanceDescription: "Choose light or dark mode.",
+        darkMode: "Dark Mode",
+        lightMode: "Light Mode",
+        privacyTitle: "🔐 Privacy Policy",
+        privacyDescription: "Your content is encrypted in your browser using AES-256-GCM. Your password is not uploaded or stored.",
+        passwordProtected: "PASSWORD PROTECTED",
+        unlockTitle: "Unlock Secure QR",
+        unlockDescription: "Enter the password to access this content.",
+        enterPassword: "Enter Password",
+        unlockPlaceholder: "Enter your QR password",
+        unlockButton: "Unlock Content →",
+        footer: "Secure QR Generator · Diploma CSE Project",
+        pageDashboard: "Dashboard",
+        pageGenerator: "Generate QR",
+        pageScanner: "QR Scanner",
+        pageHistory: "QR History",
+        pageSettings: "Settings",
+        pageDecrypt: "Unlock Secure QR",
+        enterMessage: "Enter your message.",
+        enterURL: "Enter a website URL.",
+        invalidURL: "Only HTTP and HTTPS URLs are allowed.",
+        selectFile: "Select a file first.",
+        largeFile: "Maximum file size is 25 MB.",
+        passwordShort: "Password must contain at least 8 characters.",
+        passwordMismatch: "Passwords do not match.",
+        qrSuccess: "Secure QR created successfully!",
+        qrFailed: "QR generation failed.",
+        qrReady: "Your secure QR code is ready!",
+        generateFirst: "Generate a QR code first.",
+        invalidLink: "Invalid QR link.",
+        enterYourPassword: "Enter your password.",
+        wrongPassword: "Access denied. Wrong password or unavailable QR content.",
+        unlocked: "Content unlocked successfully!",
+        cameraStarted: "Camera scanner started.",
+        cameraStopped: "Camera scanner stopped.",
+        cameraError: "Camera unavailable. Use HTTPS and allow camera permission.",
+        scannerBusy: "Scanner is already starting.",
+        scannerLibrary: "Scanner library unavailable.",
+        uploadImage: "Unable to read this QR image.",
+        invalidQR: "Invalid QR code.",
+        notSecureQR: "This is not a valid Secure QR link.",
+        noHistoryText: "No QR history available.",
+        openQR: "Open QR",
+        downloadFile: "↓ Download Decrypted File",
+        uploading: "Encrypting and uploading...",
+        unlocking: "Unlocking...",
+        fileUnavailable: "File unavailable.",
+        qrMissing: "Secure QR ID is missing."
+    },
+
+    ta: {
+        workspace: "பணியிடம்",
+        preferences: "விருப்பங்கள்",
+        dashboard: "முகப்பு",
+        generator: "QR உருவாக்கு",
+        scanner: "QR ஸ்கேனர்",
+        history: "QR வரலாறு",
+        settings: "அமைப்புகள்",
+        encrypted: "● முழுமையாக குறியாக்கம் செய்யப்பட்டது",
+        subtitle: "பாதுகாப்பான கோப்பு பகிர்வு",
+        protected: "🔒 பாதுகாப்பானது",
+        welcome: "SECURE QR-க்கு வரவேற்கிறோம்",
+        bannerTitle: "உங்கள் தகவல்.<br>உங்கள் தனியுரிமை.",
+        bannerDescription: "கடவுச்சொல் பாதுகாப்புடன் QR உருவாக்கி பாதுகாப்பாக பகிருங்கள்.",
+        createQR: "பாதுகாப்பான QR உருவாக்கு →",
+        totalQR: "மொத்த QR குறியீடுகள்",
+        savedHistory: "சேமித்த வரலாறு",
+        encryption: "குறியாக்கம்",
+        createNew: "புதிதாக உருவாக்கு",
+        generateTitle: "பாதுகாப்பான QR உருவாக்கு",
+        generateDescription: "உங்கள் தகவலை தேர்ந்தெடுத்து கடவுச்சொல்லால் பாதுகாக்கவும்.",
+        contentType: "தகவல் வகை",
+        textOption: "உரை / செய்தி",
+        urlOption: "இணையதள முகவரி",
+        fileOption: "கோப்பை பதிவேற்றவும்",
+        enterText: "உரையை உள்ளிடவும்",
+        messagePlaceholder: "உங்கள் தனிப்பட்ட செய்தியை எழுதுங்கள்...",
+        websiteURL: "இணையதள முகவரி",
+        chooseFile: "கோப்பை தேர்வு செய்யவும்",
+        maxSize: "அதிகபட்ச கோப்பு அளவு: 25 MB",
+        createPassword: "கடவுச்சொல் உருவாக்கவும்",
+        confirmPassword: "கடவுச்சொல்லை உறுதிப்படுத்தவும்",
+        passwordPlaceholder: "குறைந்தது 8 எழுத்துகள்",
+        confirmPlaceholder: "மீண்டும் கடவுச்சொல்லை உள்ளிடவும்",
+        securityNote: "🔒 பதிவேற்றுவதற்கு முன் தகவல் குறியாக்கம் செய்யப்படும். உங்கள் கடவுச்சொல் சேமிக்கப்படாது.",
+        generateButton: "பாதுகாப்பான QR உருவாக்கு →",
+        yourQRCode: "உங்கள் QR குறியீடு",
+        qrPreview: "QR முன்னோட்டம்",
+        qrWaiting: "உங்கள் பாதுகாப்பான QR இங்கே தோன்றும்.",
+        downloadQR: "QR குறியீட்டை பதிவிறக்கவும்",
+        scanInstruction: "எந்த மொபைல் QR ஸ்கேனரிலும் ஸ்கேன் செய்யலாம்.",
+        scanEyebrow: "QR ஸ்கேன்",
+        scannerTitle: "QR குறியீடு ஸ்கேனர்",
+        scannerDescription: "கேமரா மூலம் ஸ்கேன் செய்யவும் அல்லது QR படத்தை பதிவேற்றவும்.",
+        startCamera: "கேமராவை தொடங்கு",
+        stopCamera: "கேமராவை நிறுத்து",
+        uploadQR: "QR படத்தை பதிவேற்றவும்",
+        savedCodes: "சேமித்த குறியீடுகள்",
+        historyTitle: "QR உருவாக்கிய வரலாறு",
+        historyDescription: "இந்த உலாவியில் உருவாக்கிய QR குறியீடுகள்.",
+        noHistory: "வரலாறு எதுவும் இல்லை.",
+        personalize: "தனிப்பயனாக்கம்",
+        settingsTitle: "அமைப்புகள்",
+        language: "மொழி",
+        languageDescription: "உங்களுக்கு விருப்பமான மொழியை தேர்வு செய்யவும்.",
+        appearance: "தோற்றம்",
+        appearanceDescription: "Light அல்லது Dark Mode தேர்வு செய்யவும்.",
+        darkMode: "இருண்ட தோற்றம்",
+        lightMode: "வெளிச்ச தோற்றம்",
+        privacyTitle: "🔐 தனியுரிமை கொள்கை",
+        privacyDescription: "உங்கள் தகவல் AES-256-GCM மூலம் உலாவியில் குறியாக்கம் செய்யப்படுகிறது. கடவுச்சொல் பதிவேற்றப்படாது அல்லது சேமிக்கப்படாது.",
+        passwordProtected: "கடவுச்சொல் பாதுகாப்பு",
+        unlockTitle: "பாதுகாப்பான QR திறக்கவும்",
+        unlockDescription: "தகவலை பெற கடவுச்சொல்லை உள்ளிடவும்.",
+        enterPassword: "கடவுச்சொல்லை உள்ளிடவும்",
+        unlockPlaceholder: "உங்கள் QR கடவுச்சொல்",
+        unlockButton: "தகவலை திறக்கவும் →",
+        footer: "Secure QR Generator · Diploma CSE Project",
+        pageDashboard: "முகப்பு",
+        pageGenerator: "QR உருவாக்கு",
+        pageScanner: "QR ஸ்கேனர்",
+        pageHistory: "QR வரலாறு",
+        pageSettings: "அமைப்புகள்",
+        pageDecrypt: "பாதுகாப்பான QR திறக்கவும்",
+        enterMessage: "உங்கள் செய்தியை உள்ளிடவும்.",
+        enterURL: "இணையதள முகவரியை உள்ளிடவும்.",
+        invalidURL: "HTTP அல்லது HTTPS முகவரிகள் மட்டுமே அனுமதிக்கப்படும்.",
+        selectFile: "முதலில் கோப்பை தேர்வு செய்யவும்.",
+        largeFile: "அதிகபட்ச கோப்பு அளவு 25 MB.",
+        passwordShort: "கடவுச்சொல் குறைந்தது 8 எழுத்துகள் இருக்க வேண்டும்.",
+        passwordMismatch: "கடவுச்சொற்கள் பொருந்தவில்லை.",
+        qrSuccess: "பாதுகாப்பான QR வெற்றிகரமாக உருவாக்கப்பட்டது!",
+        qrFailed: "QR உருவாக்க முடியவில்லை.",
+        qrReady: "உங்கள் பாதுகாப்பான QR தயார்!",
+        generateFirst: "முதலில் QR உருவாக்கவும்.",
+        invalidLink: "தவறான QR இணைப்பு.",
+        enterYourPassword: "கடவுச்சொல்லை உள்ளிடவும்.",
+        wrongPassword: "அணுகல் மறுக்கப்பட்டது. தவறான கடவுச்சொல் அல்லது தகவல் கிடைக்கவில்லை.",
+        unlocked: "தகவல் வெற்றிகரமாக திறக்கப்பட்டது!",
+        cameraStarted: "கேமரா ஸ்கேனர் தொடங்கப்பட்டது.",
+        cameraStopped: "கேமரா நிறுத்தப்பட்டது.",
+        cameraError: "கேமரா கிடைக்கவில்லை. HTTPS பயன்படுத்தி அனுமதி வழங்கவும்.",
+        scannerBusy: "ஸ்கேனர் தொடங்கப்படுகிறது.",
+        scannerLibrary: "ஸ்கேனர் வசதி கிடைக்கவில்லை.",
+        uploadImage: "இந்த QR படத்தை படிக்க முடியவில்லை.",
+        invalidQR: "தவறான QR குறியீடு.",
+        notSecureQR: "இது சரியான Secure QR இணைப்பு அல்ல.",
+        noHistoryText: "QR வரலாறு இல்லை.",
+        openQR: "QR திறக்கவும்",
+        downloadFile: "↓ மறைகுறியாக்கப்பட்ட கோப்பை பதிவிறக்கவும்",
+        uploading: "குறியாக்கம் செய்து பதிவேற்றப்படுகிறது...",
+        unlocking: "திறக்கப்படுகிறது...",
+        fileUnavailable: "கோப்பு கிடைக்கவில்லை.",
+        qrMissing: "Secure QR அடையாள எண் இல்லை."
+    },
+
+    te: {
+        workspace: "వర్క్‌స్పేస్",
+        preferences: "ప్రాధాన్యతలు",
+        dashboard: "డాష్‌బోర్డ్",
+        generator: "QR సృష్టించండి",
+        scanner: "QR స్కానర్",
+        history: "QR చరిత్ర",
+        settings: "సెట్టింగ్‌లు",
+        encrypted: "● ఎండ్-టు-ఎండ్ ఎన్‌క్రిప్టెడ్",
+        subtitle: "సురక్షిత ఫైల్ షేరింగ్",
+        protected: "🔒 రక్షించబడింది",
+        welcome: "SECURE QR కు స్వాగతం",
+        bannerTitle: "మీ సమాచారం.<br>మీ గోప్యత.",
+        bannerDescription: "పాస్‌వర్డ్ రక్షణతో QR కోడ్‌లను సృష్టించి సురక్షితంగా పంచుకోండి.",
+        createQR: "సురక్షిత QR సృష్టించండి →",
+        totalQR: "మొత్తం QR కోడ్‌లు",
+        savedHistory: "సేవ్ చేసిన చరిత్ర",
+        encryption: "ఎన్‌క్రిప్షన్",
+        createNew: "కొత్తది సృష్టించండి",
+        generateTitle: "సురక్షిత QR సృష్టించండి",
+        generateDescription: "మీ కంటెంట్‌ను ఎంచుకుని పాస్‌వర్డ్‌తో రక్షించండి.",
+        contentType: "కంటెంట్ రకం",
+        textOption: "టెక్స్ట్ / సందేశం",
+        urlOption: "వెబ్‌సైట్ URL",
+        fileOption: "ఫైల్ అప్‌లోడ్",
+        enterText: "టెక్స్ట్ నమోదు చేయండి",
+        messagePlaceholder: "మీ ప్రైవేట్ సందేశాన్ని ఇక్కడ రాయండి...",
+        websiteURL: "వెబ్‌సైట్ URL",
+        chooseFile: "ఫైల్ ఎంచుకోండి",
+        maxSize: "గరిష్ట ఫైల్ పరిమాణం: 25 MB",
+        createPassword: "పాస్‌వర్డ్ సృష్టించండి",
+        confirmPassword: "పాస్‌వర్డ్ నిర్ధారించండి",
+        passwordPlaceholder: "కనీసం 8 అక్షరాలు",
+        confirmPlaceholder: "పాస్‌వర్డ్‌ను నిర్ధారించండి",
+        securityNote: "🔒 అప్‌లోడ్‌కు ముందు మీ సమాచారం ఎన్‌క్రిప్ట్ చేయబడుతుంది. మీ పాస్‌వర్డ్ నిల్వ చేయబడదు.",
+        generateButton: "సురక్షిత QR సృష్టించండి →",
+        yourQRCode: "మీ QR కోడ్",
+        qrPreview: "QR ప్రివ్యూ",
+        qrWaiting: "మీ సురక్షిత QR ఇక్కడ కనిపిస్తుంది.",
+        downloadQR: "QR కోడ్ డౌన్‌లోడ్ చేయండి",
+        scanInstruction: "ఏదైనా మొబైల్ QR స్కానర్‌తో స్కాన్ చేయండి.",
+        scanEyebrow: "QR స్కాన్",
+        scannerTitle: "QR కోడ్ స్కానర్",
+        scannerDescription: "కెమెరాతో స్కాన్ చేయండి లేదా QR చిత్రాన్ని అప్‌లోడ్ చేయండి.",
+        startCamera: "కెమెరా ప్రారంభించండి",
+        stopCamera: "కెమెరా ఆపండి",
+        uploadQR: "QR చిత్రాన్ని అప్‌లోడ్ చేయండి",
+        savedCodes: "మీ సేవ్ చేసిన కోడ్‌లు",
+        historyTitle: "QR జనరేషన్ చరిత్ర",
+        historyDescription: "ఈ బ్రౌజర్‌లో మీరు ఇటీవల సృష్టించిన QR కోడ్‌లు.",
+        noHistory: "చరిత్ర అందుబాటులో లేదు.",
+        personalize: "వ్యక్తిగతీకరణ",
+        settingsTitle: "సెట్టింగ్‌లు",
+        language: "భాష",
+        languageDescription: "మీకు ఇష్టమైన భాషను ఎంచుకోండి.",
+        appearance: "రూపం",
+        appearanceDescription: "లైట్ లేదా డార్క్ మోడ్ ఎంచుకోండి.",
+        darkMode: "డార్క్ మోడ్",
+        lightMode: "లైట్ మోడ్",
+        privacyTitle: "🔐 గోప్యతా విధానం",
+        privacyDescription: "మీ సమాచారం AES-256-GCM ద్వారా బ్రౌజర్‌లో ఎన్‌క్రిప్ట్ చేయబడుతుంది. పాస్‌వర్డ్ అప్‌లోడ్ లేదా నిల్వ చేయబడదు.",
+        passwordProtected: "పాస్‌వర్డ్ రక్షణ",
+        unlockTitle: "సురక్షిత QR తెరవండి",
+        unlockDescription: "సమాచారాన్ని పొందడానికి పాస్‌వర్డ్ నమోదు చేయండి.",
+        enterPassword: "పాస్‌వర్డ్ నమోదు చేయండి",
+        unlockPlaceholder: "మీ QR పాస్‌వర్డ్",
+        unlockButton: "కంటెంట్ తెరవండి →",
+        footer: "Secure QR Generator · Diploma CSE Project",
+        pageDashboard: "డాష్‌బోర్డ్",
+        pageGenerator: "QR సృష్టించండి",
+        pageScanner: "QR స్కానర్",
+        pageHistory: "QR చరిత్ర",
+        pageSettings: "సెట్టింగ్‌లు",
+        pageDecrypt: "సురక్షిత QR తెరవండి",
+        enterMessage: "మీ సందేశాన్ని నమోదు చేయండి.",
+        enterURL: "వెబ్‌సైట్ URL నమోదు చేయండి.",
+        invalidURL: "HTTP మరియు HTTPS URLలు మాత్రమే అనుమతించబడతాయి.",
+        selectFile: "ముందుగా ఫైల్ ఎంచుకోండి.",
+        largeFile: "గరిష్ట ఫైల్ పరిమాణం 25 MB.",
+        passwordShort: "పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి.",
+        passwordMismatch: "పాస్‌వర్డ్‌లు సరిపోలడం లేదు.",
+        qrSuccess: "సురక్షిత QR విజయవంతంగా సృష్టించబడింది!",
+        qrFailed: "QR సృష్టించడంలో విఫలమైంది.",
+        qrReady: "మీ సురక్షిత QR సిద్ధంగా ఉంది!",
+        generateFirst: "ముందుగా QR సృష్టించండి.",
+        invalidLink: "చెల్లని QR లింక్.",
+        enterYourPassword: "పాస్‌వర్డ్ నమోదు చేయండి.",
+        wrongPassword: "యాక్సెస్ నిరాకరించబడింది. తప్పు పాస్‌వర్డ్ లేదా QR సమాచారం అందుబాటులో లేదు.",
+        unlocked: "కంటెంట్ విజయవంతంగా తెరవబడింది!",
+        cameraStarted: "కెమెరా స్కానర్ ప్రారంభమైంది.",
+        cameraStopped: "కెమెరా ఆగిపోయింది.",
+        cameraError: "కెమెరా అందుబాటులో లేదు. HTTPS మరియు కెమెరా అనుమతి అవసరం.",
+        scannerBusy: "స్కానర్ ఇప్పటికే ప్రారంభమవుతోంది.",
+        scannerLibrary: "స్కానర్ లైబ్రరీ అందుబాటులో లేదు.",
+        uploadImage: "ఈ QR చిత్రాన్ని చదవలేకపోయాము.",
+        invalidQR: "చెల్లని QR కోడ్.",
+        notSecureQR: "ఇది సరైన Secure QR లింక్ కాదు.",
+        noHistoryText: "QR చరిత్ర లేదు.",
+        openQR: "QR తెరవండి",
+        downloadFile: "↓ డీక్రిప్ట్ చేసిన ఫైల్ డౌన్‌లోడ్ చేయండి",
+        uploading: "ఎన్‌క్రిప్ట్ చేసి అప్‌లోడ్ చేస్తోంది...",
+        unlocking: "తెరుస్తోంది...",
+        fileUnavailable: "ఫైల్ అందుబాటులో లేదు.",
+        qrMissing: "Secure QR ID లేదు."
+    },
+
+    hi: {
+        workspace: "कार्यस्थान",
+        preferences: "प्राथमिकताएँ",
+        dashboard: "डैशबोर्ड",
+        generator: "QR बनाएं",
+        scanner: "QR स्कैनर",
+        history: "QR इतिहास",
+        settings: "सेटिंग्स",
+        encrypted: "● एंड-टू-एंड एन्क्रिप्टेड",
+        subtitle: "सुरक्षित फ़ाइल साझाकरण",
+        protected: "🔒 सुरक्षित",
+        welcome: "SECURE QR में आपका स्वागत है",
+        bannerTitle: "आपकी सामग्री।<br>आपकी गोपनीयता।",
+        bannerDescription: "पासवर्ड से सुरक्षित QR कोड बनाएं और सुरक्षित रूप से साझा करें।",
+        createQR: "सुरक्षित QR बनाएं →",
+        totalQR: "कुल QR कोड",
+        savedHistory: "सहेजा गया इतिहास",
+        encryption: "एन्क्रिप्शन",
+        createNew: "नया बनाएं",
+        generateTitle: "सुरक्षित QR बनाएं",
+        generateDescription: "अपनी सामग्री चुनें और पासवर्ड से सुरक्षित करें।",
+        contentType: "सामग्री का प्रकार",
+        textOption: "टेक्स्ट / संदेश",
+        urlOption: "वेबसाइट URL",
+        fileOption: "फ़ाइल अपलोड करें",
+        enterText: "टेक्स्ट दर्ज करें",
+        messagePlaceholder: "अपना निजी संदेश यहाँ लिखें...",
+        websiteURL: "वेबसाइट URL",
+        chooseFile: "फ़ाइल चुनें",
+        maxSize: "अधिकतम फ़ाइल आकार: 25 MB",
+        createPassword: "पासवर्ड बनाएं",
+        confirmPassword: "पासवर्ड की पुष्टि करें",
+        passwordPlaceholder: "कम से कम 8 अक्षर",
+        confirmPlaceholder: "पासवर्ड की पुष्टि करें",
+        securityNote: "🔒 अपलोड से पहले आपकी सामग्री एन्क्रिप्ट की जाती है। आपका पासवर्ड संग्रहीत नहीं होता।",
+        generateButton: "सुरक्षित QR बनाएं →",
+        yourQRCode: "आपका QR कोड",
+        qrPreview: "QR पूर्वावलोकन",
+        qrWaiting: "आपका सुरक्षित QR यहाँ दिखाई देगा।",
+        downloadQR: "QR कोड डाउनलोड करें",
+        scanInstruction: "किसी भी मोबाइल QR स्कैनर से स्कैन करें।",
+        scanEyebrow: "QR स्कैन करें",
+        scannerTitle: "QR कोड स्कैनर",
+        scannerDescription: "कैमरे से स्कैन करें या QR छवि अपलोड करें।",
+        startCamera: "कैमरा शुरू करें",
+        stopCamera: "कैमरा बंद करें",
+        uploadQR: "QR छवि अपलोड करें",
+        savedCodes: "आपके सहेजे गए कोड",
+        historyTitle: "QR निर्माण इतिहास",
+        historyDescription: "इस ब्राउज़र में आपके हाल ही में बनाए गए QR कोड।",
+        noHistory: "कोई इतिहास उपलब्ध नहीं है।",
+        personalize: "व्यक्तिगत बनाएं",
+        settingsTitle: "सेटिंग्स",
+        language: "भाषा",
+        languageDescription: "अपनी पसंदीदा भाषा चुनें।",
+        appearance: "दिखावट",
+        appearanceDescription: "लाइट या डार्क मोड चुनें।",
+        darkMode: "डार्क मोड",
+        lightMode: "लाइट मोड",
+        privacyTitle: "🔐 गोपनीयता नीति",
+        privacyDescription: "आपकी सामग्री ब्राउज़र में AES-256-GCM से एन्क्रिप्ट होती है। आपका पासवर्ड अपलोड या संग्रहीत नहीं होता।",
+        passwordProtected: "पासवर्ड सुरक्षित",
+        unlockTitle: "सुरक्षित QR खोलें",
+        unlockDescription: "सामग्री तक पहुँचने के लिए पासवर्ड दर्ज करें।",
+        enterPassword: "पासवर्ड दर्ज करें",
+        unlockPlaceholder: "अपना QR पासवर्ड दर्ज करें",
+        unlockButton: "सामग्री खोलें →",
+        footer: "Secure QR Generator · Diploma CSE Project",
+        pageDashboard: "डैशबोर्ड",
+        pageGenerator: "QR बनाएं",
+        pageScanner: "QR स्कैनर",
+        pageHistory: "QR इतिहास",
+        pageSettings: "सेटिंग्स",
+        pageDecrypt: "सुरक्षित QR खोलें",
+        enterMessage: "अपना संदेश दर्ज करें।",
+        enterURL: "वेबसाइट URL दर्ज करें।",
+        invalidURL: "केवल HTTP और HTTPS URL की अनुमति है।",
+        selectFile: "पहले फ़ाइल चुनें।",
+        largeFile: "अधिकतम फ़ाइल आकार 25 MB है।",
+        passwordShort: "पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।",
+        passwordMismatch: "पासवर्ड मेल नहीं खाते।",
+        qrSuccess: "सुरक्षित QR सफलतापूर्वक बनाया गया!",
+        qrFailed: "QR बनाने में विफल।",
+        qrReady: "आपका सुरक्षित QR तैयार है!",
+        generateFirst: "पहले QR कोड बनाएं।",
+        invalidLink: "अमान्य QR लिंक।",
+        enterYourPassword: "अपना पासवर्ड दर्ज करें।",
+        wrongPassword: "पहुँच अस्वीकृत। गलत पासवर्ड या QR सामग्री उपलब्ध नहीं है।",
+        unlocked: "सामग्री सफलतापूर्वक खुल गई!",
+        cameraStarted: "कैमरा स्कैनर शुरू हो गया।",
+        cameraStopped: "कैमरा बंद हो गया।",
+        cameraError: "कैमरा उपलब्ध नहीं है। HTTPS और कैमरा अनुमति आवश्यक है।",
+        scannerBusy: "स्कैनर पहले से शुरू हो रहा है।",
+        scannerLibrary: "स्कैनर लाइब्रेरी उपलब्ध नहीं है।",
+        uploadImage: "इस QR छवि को पढ़ नहीं सके।",
+        invalidQR: "अमान्य QR कोड।",
+        notSecureQR: "यह मान्य Secure QR लिंक नहीं है।",
+        noHistoryText: "कोई QR इतिहास नहीं है।",
+        openQR: "QR खोलें",
+        downloadFile: "↓ डिक्रिप्ट की गई फ़ाइल डाउनलोड करें",
+        uploading: "एन्क्रिप्ट और अपलोड हो रहा है...",
+        unlocking: "खोल रहा है...",
+        fileUnavailable: "फ़ाइल उपलब्ध नहीं है।",
+        qrMissing: "Secure QR ID उपलब्ध नहीं है।"
+    }
+};
+
+// APPLY LANGUAGE
+
+function changeLanguage() {
+    currentLanguage = el("languageSelect").value || "en";
+
+    document.documentElement.lang = currentLanguage;
+
+    document.querySelectorAll("[data-i18n]").forEach(element => {
+        const key = element.dataset.i18n;
+        const translated = t(key);
+
+        // Only banner title uses intentional HTML line break
+        if (key === "bannerTitle") {
+            element.innerHTML = translated;
+        } else {
+            element.textContent = translated;
+        }
+    });
+
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
+        element.placeholder = t(element.dataset.i18nPlaceholder);
+    });
+
+    localStorage.setItem("secureQRLanguage", currentLanguage);
+
+    const currentPage = getCurrentPage();
+    updatePageTitle(currentPage);
+
+    if (getHistory().length === 0) {
+        loadHistory();
+    }
+}
+
+// =========================================
+// SINGLE PAGE NAVIGATION
+// =========================================
+
+const pageTitles = {
+    dashboard: "pageDashboard",
+    generator: "pageGenerator",
+    scanner: "pageScanner",
+    history: "pageHistory",
+    settings: "pageSettings",
+    decryptPanel: "pageDecrypt"
+};
+
+function getCurrentPage() {
+    const hash = window.location.hash.replace("#", "");
+
+    if (window.location.search.includes("qr=")) {
+        return "decryptPanel";
+    }
+
+    return ["dashboard", "generator", "scanner", "history", "settings"]
+        .includes(hash) ? hash : "dashboard";
+}
+
+function updatePageTitle(page) {
+    el("pageTitle").textContent = t(pageTitles[page] || "pageDashboard");
+}
+
+function showPage(page, updateAddress = true) {
+    const target = el(page);
+
+    if (!target) return;
+
+    // Stop camera when leaving scanner
+    if (page !== "scanner" && scanner) {
+        stopScanner();
+    }
+
+    document.querySelectorAll(".page-view").forEach(section => {
+        section.classList.remove("active");
+    });
+
+    target.classList.add("active");
+
+    document.querySelectorAll("[data-page]").forEach(link => {
+        link.classList.toggle(
+            "active",
+            link.dataset.page === page
+        );
+    });
+
+    updatePageTitle(page);
+
+    if (updateAddress && page !== "decryptPanel") {
+        history.pushState(null, "", "#" + page);
+    }
+
+    window.scrollTo(0, 0);
+}
+
+document.querySelectorAll("[data-page]").forEach(link => {
+    link.addEventListener("click", event => {
+        event.preventDefault();
+        showPage(link.dataset.page);
+    });
+});
+
+document.querySelector(".logo").addEventListener("click", event => {
+    event.preventDefault();
+
+    if (new URLSearchParams(location.search).has("qr")) {
+        location.href = location.pathname;
+    } else {
+        showPage("dashboard");
+    }
+});
+
+window.addEventListener("popstate", () => {
+    if (new URLSearchParams(location.search).has("qr")) {
+        showPage("decryptPanel", false);
+    } else {
+        showPage(getCurrentPage(), false);
+    }
+});
+
+// =========================================
+// CONTENT TYPE
+// =========================================
+
+el("contentType").addEventListener("change", () => {
+    const type = el("contentType").value;
+
+    el("textArea").classList.toggle("hidden", type !== "text");
+    el("urlArea").classList.toggle("hidden", type !== "url");
+    el("fileArea").classList.toggle("hidden", type !== "file");
+});
+
+el("qrFile").addEventListener("change", event => {
+    const file = event.target.files[0];
+
+    el("selectedFile").textContent = file ? file.name : "";
+});
+
+el("qrImage").addEventListener("change", scanQRFile);
+
+// =========================================
+// ENCRYPTION
+// =========================================
+
+async function deriveKey(password, salt) {
+    const keyMaterial = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(password),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+    );
+
+    return crypto.subtle.deriveKey(
+        {
+            name: "PBKDF2",
+            salt,
+            iterations: 250000,
+            hash: "SHA-256"
+        },
+        keyMaterial,
+        {
+            name: "AES-GCM",
+            length: 256
+        },
+        false,
+        ["encrypt", "decrypt"]
+    );
+}
+
+function toBase64(bytes) {
+    let binary = "";
+    const chunkSize = 0x8000;
+
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(
+            ...bytes.subarray(i, i + chunkSize)
+        );
+    }
+
+    return btoa(binary);
+}
+
+function fromBase64(value) {
+    const binary = atob(value);
+    const bytes = new Uint8Array(binary.length);
+
+    for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+
+    return bytes;
+}
+
+async function encryptContent(data, password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+
+    const key = await deriveKey(password, salt);
+
+    const encrypted = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        data
+    );
+
+    return {
+        salt: toBase64(salt),
+        iv: toBase64(iv),
+        encrypted
+    };
+}
+
+// =========================================
+// SUPABASE ANONYMOUS SESSION
+// =========================================
+
+async function ensureAnonymousSession() {
+    const { data, error } = await db.auth.getSession();
+
+    if (error) throw error;
+
+    if (data.session) return data.session;
+
+    const result = await db.auth.signInAnonymously();
+
+    if (result.error) {
+        throw new Error(
+            "Enable Anonymous Sign-ins in Supabase Authentication settings."
+        );
+    }
+
+    return result.data.session;
+}
+
+// =========================================
+// GENERATE SECURE QR
+// =========================================
+
+async function generateQR() {
+    const button = el("generateBtn");
+
+    if (!window.crypto?.subtle) {
+        return showMessage(
+            "message",
+            "Please use HTTPS or localhost.",
+            true
+        );
+    }
+
+    if (!window.QRCode) {
+        return showMessage(
+            "message",
+            "QR library unavailable. Reload the page.",
+            true
+        );
+    }
+
+    const password = el("qrPassword").value;
+    const confirm = el("confirmPassword").value;
+    const type = el("contentType").value;
+
+    if (password.length < 8) {
+        return showMessage("message", t("passwordShort"), true);
+    }
+
+    if (password !== confirm) {
+        return showMessage("message", t("passwordMismatch"), true);
+    }
+
+    let data;
+    let fileName = "secure-content";
+    let mimeType = "text/plain";
+
+    try {
+        if (type === "text") {
+            const value = el("qrContent").value;
+
+            if (!value.trim()) {
+                throw new Error(t("enterMessage"));
+            }
+
+            data = new TextEncoder().encode(value);
+        }
+
+        if (type === "url") {
+            const value = el("qrUrl").value.trim();
+
+            if (!value) {
+                throw new Error(t("enterURL"));
+            }
+
+            const parsed = new URL(value);
+
+            if (!["http:", "https:"].includes(parsed.protocol)) {
+                throw new Error(t("invalidURL"));
+            }
+
+            data = new TextEncoder().encode(parsed.href);
+            mimeType = "text/plain";
+            fileName = "website-link.txt";
+        }
+
+        if (type === "file") {
+            const file = el("qrFile").files[0];
+
+            if (!file) {
+                throw new Error(t("selectFile"));
+            }
+
+            if (file.size > 25 * 1024 * 1024) {
+                throw new Error(t("largeFile"));
+            }
+
+            data = await file.arrayBuffer();
+            fileName = file.name;
+            mimeType = file.type || "application/octet-stream";
+        }
+
+        button.disabled = true;
+        button.textContent = t("uploading");
+
+        const session = await ensureAnonymousSession();
+        const ownerId = session.user.id;
+
+        // Encrypt before cloud upload
+        const encrypted = await encryptContent(data, password);
+
+        const id = crypto.randomUUID();
+        const path = `${ownerId}/${id}.bin`;
+
+        const encryptedBlob = new Blob(
+            [encrypted.encrypted],
+            { type: "application/octet-stream" }
+        );
+
+        const { error: uploadError } = await db.storage
+            .from("encrypted-files")
+            .upload(path, encryptedBlob, {
+                contentType: "application/octet-stream",
+                upsert: false
+            });
+
+        if (uploadError) throw uploadError;
+
+        const record = {
+            id,
+            owner_id: ownerId,
+            storage_path: path,
+            salt: encrypted.salt,
+            iv: encrypted.iv,
+            content_type: type,
+            file_name: fileName,
+            mime_type: mimeType
+        };
+
+        const { error: saveError } = await db
+            .from("secure_qr")
+            .insert(record);
+
+        if (saveError) {
+            await db.storage
+                .from("encrypted-files")
+                .remove([path]);
+
+            throw saveError;
+        }
+
+        // Generate absolute deployed website URL.
+        // Keep the existing hosting subdirectory if present.
+        const qrURL = new URL(window.location.href);
+
+        qrURL.search = "";
+        qrURL.hash = "";
+        qrURL.searchParams.set("qr", id);
+
+        // Generate QR
+        el("qrcode").innerHTML = "";
+
+        new QRCode(el("qrcode"), {
+            text: qrURL.href,
+            width: 220,
+            height: 220,
+            correctLevel: QRCode.CorrectLevel.H
+        });
+
+        currentQR = id;
+
+        el("qrPlaceholderText").textContent = t("qrReady");
+        el("downloadBtn").disabled = false;
+
+        saveHistory({
+            id,
+            file_name: fileName,
+            content_type: type,
+            created_at: new Date().toISOString()
+        });
+
+        showMessage("message", t("qrSuccess"));
+
+        el("qrPassword").value = "";
+        el("confirmPassword").value = "";
+
+    } catch (error) {
+        console.error(error);
+
+        showMessage(
+            "message",
+            error.message || t("qrFailed"),
+            true
+        );
+    } finally {
+        button.disabled = false;
+        button.textContent = t("generateButton");
+    }
+}
+
+// =========================================
+// DOWNLOAD QR
+// =========================================
+
+function downloadQR() {
+    const canvas = document.querySelector("#qrcode canvas");
+    const image = document.querySelector("#qrcode img");
+
+    let url;
+
+    if (canvas) {
+        url = canvas.toDataURL("image/png");
+    } else if (image) {
+        url = image.src;
+    } else {
+        return showMessage(
+            "message",
+            t("generateFirst"),
+            true
+        );
+    }
+
+    const link = document.createElement("a");
+
+    link.download = "Secure-QR.png";
+    link.href = url;
+    link.click();
+}
+
+// =========================================
+// DECRYPT SECURE QR
+// =========================================
+
+async function decryptQR() {
+    const id = new URLSearchParams(window.location.search).get("qr");
+    const password = el("decryptPassword").value;
+    const button = el("decryptBtn");
+
+    if (!id) {
+        return showMessage("decryptMessage", t("invalidLink"), true);
+    }
+
+    if (!password) {
+        return showMessage(
+            "decryptMessage",
+            t("enterYourPassword"),
+            true
+        );
+    }
+
+    try {
+        button.disabled = true;
+        button.textContent = t("unlocking");
+
+        await ensureAnonymousSession();
+
+        const { data: record, error } = await db
+            .from("secure_qr")
+            .select("id,storage_path,salt,iv,content_type,file_name,mime_type")
+            .eq("id", id)
+            .single();
+
+        if (error) throw error;
+
+        if (!record) {
+            throw new Error(t("fileUnavailable"));
+        }
+
+        const { data: encryptedFile, error: downloadError } = await db.storage
+            .from("encrypted-files")
+            .download(record.storage_path);
+
+        if (downloadError) throw downloadError;
+
+        const encryptedData = await encryptedFile.arrayBuffer();
+
+        const key = await deriveKey(
+            password,
+            fromBase64(record.salt)
+        );
+
+        // AES-GCM automatically rejects an incorrect password
+        const decrypted = await crypto.subtle.decrypt(
+            {
+                name: "AES-GCM",
+                iv: fromBase64(record.iv)
+            },
+            key,
+            encryptedData
+        );
+
+        const blob = new Blob(
+            [decrypted],
+            {
+                type: record.mime_type || "application/octet-stream"
+            }
+        );
+
+        displayDecryptedContent(blob, record);
+
+        showMessage("decryptMessage", t("unlocked"));
+
+        el("decryptPassword").value = "";
+
+    } catch (error) {
+        console.error(error);
+
+        el("decryptedResult").innerHTML = "";
+
+        showMessage(
+            "decryptMessage",
+            t("wrongPassword"),
+            true
+        );
+    } finally {
+        button.disabled = false;
+        button.textContent = t("unlockButton");
+    }
+}
+
+// =========================================
+// DISPLAY DECRYPTED CONTENT
+// =========================================
+
+function displayDecryptedContent(blob, record) {
+    const result = el("decryptedResult");
+
+    result.innerHTML = "";
+
+    if (activeObjectURL) {
+        URL.revokeObjectURL(activeObjectURL);
+    }
+
+    activeObjectURL = URL.createObjectURL(blob);
+
+    const mime = record.mime_type || "";
+
+    if (mime.startsWith("image/")) {
+        const image = document.createElement("img");
+
+        image.src = activeObjectURL;
+        image.alt = "Decrypted image";
+        image.className = "decrypted-image";
+
+        result.appendChild(image);
+
+    } else if (mime.startsWith("video/")) {
+        const video = document.createElement("video");
+
+        video.src = activeObjectURL;
+        video.controls = true;
+        video.playsInline = true;
+        video.className = "decrypted-media";
+
+        result.appendChild(video);
+
+    } else if (mime.startsWith("audio/")) {
+        const audio = document.createElement("audio");
+
+        audio.src = activeObjectURL;
+        audio.controls = true;
+        audio.className = "decrypted-media";
+
+        result.appendChild(audio);
+
+    } else if (mime === "application/pdf") {
+        const frame = document.createElement("iframe");
+
+        frame.src = activeObjectURL;
+        frame.className = "pdf-viewer";
+        frame.title = "Decrypted PDF";
+
+        result.appendChild(frame);
+
+    } else if (
+        record.content_type === "text" ||
+        record.content_type === "url" ||
+        mime.startsWith("text/")
+    ) {
+        blob.text().then(text => {
+            if (record.content_type === "url") {
+                try {
+                    const url = new URL(text);
+
+                    if (["http:", "https:"].includes(url.protocol)) {
+                        const link = document.createElement("a");
+
+                        link.href = url.href;
+                        link.target = "_blank";
+                        link.rel = "noopener noreferrer";
+                        link.textContent = url.href;
+
+                        result.appendChild(link);
+                        return;
+                    }
+                } catch {}
+            }
+
+            const output = document.createElement("pre");
+
+            output.textContent = text;
+
+            result.appendChild(output);
+        });
+
+    } else {
+        const link = document.createElement("a");
+
+        link.href = activeObjectURL;
+        link.download = record.file_name || "secure-file";
+        link.textContent = t("downloadFile");
+
+        result.appendChild(link);
+    }
+}
+
+// =========================================
+// CAMERA SCANNER
+// =========================================
+
+async function startScanner() {
+    if (scannerStarting) {
+        return showMessage("scanStatus", t("scannerBusy"), true);
+    }
+
+    if (scanner) {
+        if (scanner.isScanning) {
+            return showMessage("scanStatus", t("scannerBusy"));
+        }
+
+        await stopScanner();
+    }
+
+    if (!window.Html5Qrcode) {
+        return showMessage(
+            "scanStatus",
+            t("scannerLibrary"),
+            true
+        );
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+        return showMessage(
+            "scanStatus",
+            t("cameraError"),
+            true
+        );
+    }
+
+    scannerStarting = true;
+
+    try {
+        scanner = new Html5Qrcode("reader");
+
+        await scanner.start(
+            { facingMode: "environment" },
+            {
+                fps: 10,
+                qrbox: (width, height) => {
+                    const size = Math.min(width, height, 280);
+                    return { width: size, height: size };
+                },
+                aspectRatio: 1
+            },
+            decodedText => {
+                handleScannedQR(decodedText);
+            },
+            () => {}
+        );
+
+        showMessage("scanStatus", t("cameraStarted"));
+
+    } catch (error) {
+        console.error(error);
+
+        if (scanner) {
+            try {
+                if (scanner.isScanning) {
+                    await scanner.stop();
+                }
+
+                await scanner.clear();
+            } catch {}
+
+            scanner = null;
+        }
+
+        showMessage(
+            "scanStatus",
+            t("cameraError"),
+            true
+        );
+    } finally {
+        scannerStarting = false;
+    }
+}
+
+async function stopScanner() {
+    if (!scanner) return;
+
+    const oldScanner = scanner;
+    scanner = null;
+
+    try {
+        if (oldScanner.isScanning) {
+            await oldScanner.stop();
+        }
+
+        await oldScanner.clear();
+
+        showMessage("scanStatus", t("cameraStopped"));
+
+    } catch (error) {
+        console.warn("Scanner stop:", error);
+    }
+}
+
+// =========================================
+// QR IMAGE SCAN
+// =========================================
+
+async function scanQRFile(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!window.Html5Qrcode) {
+        showMessage("scanStatus", t("scannerLibrary"), true);
+        event.target.value = "";
+        return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+        showMessage("scanStatus", "Please choose a PNG, JPG, or other image file.", true);
+        event.target.value = "";
+        return;
+    }
+
+    let temporaryScanner = null;
+    let temporaryElement = null;
+
+    try {
+        showMessage("scanStatus", "Reading QR image...");
+
+        // Keep image decoding separate from the live camera's #reader element.
+        // Reusing #reader can cause conflicts when the camera scanner has mounted UI.
+        if (scanner) {
+            await stopScanner();
+        }
+
+        temporaryElement = document.createElement("div");
+        temporaryElement.id = "qr-file-reader-" + Date.now();
+        temporaryElement.style.position = "fixed";
+        temporaryElement.style.left = "-10000px";
+        temporaryElement.style.top = "0";
+        temporaryElement.style.width = "420px";
+        temporaryElement.style.height = "420px";
+        temporaryElement.style.overflow = "hidden";
+        document.body.appendChild(temporaryElement);
+
+        temporaryScanner = new Html5Qrcode(temporaryElement.id);
+
+        let decodedText = "";
+
+        try {
+            // html5-qrcode's file decoder
+            decodedText = await temporaryScanner.scanFile(file, false);
+        } catch (libraryError) {
+            console.warn("html5-qrcode image decode failed; trying browser QR detector.", libraryError);
+
+            // Native fallback on browsers that implement BarcodeDetector.
+            if ("BarcodeDetector" in window && "createImageBitmap" in window) {
+                const detector = new BarcodeDetector({ formats: ["qr_code"] });
+                const bitmap = await createImageBitmap(file);
+
+                try {
+                    const results = await detector.detect(bitmap);
+                    if (results.length > 0) {
+                        decodedText = results[0].rawValue || "";
+                    }
+                } finally {
+                    bitmap.close?.();
+                }
+            }
+
+            if (!decodedText) throw libraryError;
+        }
+
+        if (!decodedText) {
+            throw new Error("No QR code was found in the selected image.");
+        }
+
+        showMessage("scanStatus", "QR detected. Opening secure page...");
+        handleScannedQR(decodedText);
+
+    } catch (error) {
+        console.error("QR image scan failed:", error);
+
+        const message = error?.message || "";
+        if (message.includes("No QR code") || message.toLowerCase().includes("qr code parse")) {
+            showMessage(
+                "scanStatus",
+                "No readable QR code found. Upload a clear, uncropped PNG/JPG image.",
+                true
+            );
+        } else {
+            showMessage(
+                "scanStatus",
+                "Unable to read this QR image. Try a clear, uncropped PNG/JPG image.",
+                true
+            );
+        }
+    } finally {
+        if (temporaryScanner) {
+            try {
+                await temporaryScanner.clear();
+            } catch (cleanupError) {
+                console.warn("Temporary QR scanner cleanup:", cleanupError);
+            }
+        }
+
+        if (temporaryElement?.parentNode) {
+            temporaryElement.parentNode.removeChild(temporaryElement);
+        }
+
+        // Allow selecting the same image again after a failed scan.
+        event.target.value = "";
+    }
+}
+
+// =========================================
+// HANDLE SCANNED QR
+// =========================================
+
+function handleScannedQR(value) {
+    try {
+        const url = new URL(value);
+
+        const currentOrigin = window.location.origin;
+
+        const secureProtocol =
+            url.protocol === "https:" ||
+            (["localhost", "127.0.0.1"].includes(url.hostname) && url.protocol === "http:");
+
+        if (
+            secureProtocol &&
+            url.origin === currentOrigin &&
+            url.searchParams.has("qr")
+        ) {
+            const id = url.searchParams.get("qr");
+
+            if (!id || !/^[0-9a-f-]{36}$/i.test(id)) {
+                throw new Error("Invalid QR ID");
+            }
+
+            // Stop camera and redirect to the unlock page
+            const destination = new URL(
+                window.location.pathname,
+                window.location.origin
+            );
+
+            destination.searchParams.set("qr", id);
+
+            window.location.assign(destination.href);
+
+        } else {
+            showMessage(
+                "scanStatus",
+                t("notSecureQR"),
+                true
+            );
+        }
+
+    } catch (error) {
+        console.error(error);
+
+        showMessage(
+            "scanStatus",
+            t("invalidQR"),
+            true
+        );
+    }
+}
+
+// =========================================
+// LOCAL HISTORY
+// =========================================
+
+function loadHistory() {
+    const historyItems = getHistory();
+    const list = el("historyList");
+
+    list.innerHTML = "";
+
+    el("totalQRCount").textContent = historyItems.length;
+    el("historyCount").textContent = historyItems.length;
+
+    if (!historyItems.length) {
+        const empty = document.createElement("p");
+
+        empty.className = "muted";
+        empty.textContent = t("noHistoryText");
+
+        list.appendChild(empty);
+        return;
+    }
+
+    historyItems.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "history-item";
+
+        const info = document.createElement("div");
+
+        const title = document.createElement("h3");
+        title.textContent = item.file_name || item.content_type;
+
+        const date = document.createElement("p");
+        date.className = "muted";
+        date.textContent = new Date(item.created_at).toLocaleString(
+            currentLanguage
+        );
+
+        info.append(title, date);
+
+        const button = document.createElement("button");
+        button.textContent = t("openQR");
+
+        button.onclick = () => {
+            const url = new URL(
+                window.location.pathname,
+                window.location.origin
+            );
+
+            url.searchParams.set("qr", item.id);
+
+            window.location.href = url.href;
+        };
+
+        div.append(info, button);
+
+        list.appendChild(div);
+    });
+}
+
+// =========================================
+// THEME
+// =========================================
+
+function changeTheme() {
+    const theme = el("themeSelect").value;
+
+    document.body.classList.toggle(
+        "light",
+        theme === "light"
+    );
+
+    localStorage.setItem("secureQRTheme", theme);
+}
+
+// =========================================
+// EVENTS
+// =========================================
+
+el("languageSelect").addEventListener(
+    "change",
+    changeLanguage
+);
+
+el("themeSelect").addEventListener(
+    "change",
+    changeTheme
+);
+
+el("generateBtn").addEventListener(
+    "click",
+    generateQR
+);
+
+el("downloadBtn").addEventListener(
+    "click",
+    downloadQR
+);
+
+el("decryptBtn").addEventListener(
+    "click",
+    decryptQR
+);
+
+el("startCameraBtn").addEventListener(
+    "click",
+    startScanner
+);
+
+el("stopCameraBtn").addEventListener(
+    "click",
+    stopScanner
+);
+
+el("decryptPassword").addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        decryptQR();
+    }
+});
+
+// =========================================
+// INITIALIZATION
+// =========================================
+
+function initializeApp() {
+    const savedLanguage =
+        localStorage.getItem("secureQRLanguage") || "en";
+
+    const savedTheme =
+        localStorage.getItem("secureQRTheme") || "dark";
+
+    el("languageSelect").value =
+        translations[savedLanguage] ? savedLanguage : "en";
+
+    el("themeSelect").value =
+        savedTheme === "light" ? "light" : "dark";
+
+    changeLanguage();
+    changeTheme();
+    loadHistory();
+
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.has("qr")) {
+        showPage("decryptPanel", false);
+
+        el("decryptFileName").textContent =
+            t("unlockDescription");
+
+    } else {
+        const initialPage = getCurrentPage();
+
+        showPage(initialPage, false);
+    }
+}
+
+initializeApp();
