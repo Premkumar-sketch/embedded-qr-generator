@@ -1,8 +1,9 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#101426">
     <meta name="description" content="Password protected Secure QR Generator">
     <title>Secure QR Generator</title>
@@ -58,15 +59,29 @@
             <div class="topbar-tag" data-i18n="protected">🔒 Protected</div>
         </header>
 
+        <!-- DASHBOARD -->
         <section id="dashboard" class="page-view active">
+
             <div class="welcome-banner">
                 <div>
-                    <span class="banner-label" data-i18n="welcome">WELCOME TO SECURE QR</span>
-                    <h1 data-i18n="bannerTitle">Your content.<br>Your privacy.</h1>
-                    <p data-i18n="bannerDescription">Create password-protected QR codes and share them securely.</p>
-                    <a href="#generator" class="banner-button" data-i18n="createQR">Create Secure QR →</a>
+                    <span class="banner-label" data-i18n="welcome">
+                        WELCOME TO SECURE QR
+                    </span>
+
+                    <h1 data-i18n="bannerTitle">
+                        Your content.<br>Your privacy.
+                    </h1>
+
+                    <p data-i18n="bannerDescription">
+                        Create password-protected QR codes and share them securely.
+                    </p>
+
+                    <a href="#generator" class="banner-button" data-i18n="createQR">
+                        Create Secure QR →
+                    </a>
                 </div>
-                <div class="banner-art" aria-hidden="true">▦</div>
+
+                <div class="banner-art">▦</div>
             </div>
 
             <div class="stats-grid">
@@ -75,11 +90,13 @@
                     <p data-i18n="totalQR">Total QR Codes</p>
                     <h2 id="totalQRCount">0</h2>
                 </div>
+
                 <div class="stat-card">
                     <span class="stat-icon">◷</span>
                     <p data-i18n="savedHistory">Saved History</p>
                     <h2 id="historyCount">0</h2>
                 </div>
+
                 <div class="stat-card">
                     <span class="stat-icon">🔐</span>
                     <p data-i18n="encryption">Encryption</p>
@@ -88,18 +105,23 @@
             </div>
         </section>
 
+        <!-- GENERATOR -->
         <section id="generator" class="page-view content-grid">
+
             <div class="panel">
                 <div class="section-heading">
                     <div>
                         <span class="eyebrow" data-i18n="createNew">CREATE NEW</span>
                         <h2 data-i18n="generateTitle">Generate Secure QR</h2>
-                        <p class="muted" data-i18n="generateDescription">Choose your content and protect it with a password.</p>
+                        <p class="muted" data-i18n="generateDescription">
+                            Choose your content and protect it with a password.
+                        </p>
                     </div>
                     <span class="heading-icon">✦</span>
                 </div>
 
                 <label for="contentType" data-i18n="contentType">Content Type</label>
+
                 <select id="contentType">
                     <option value="text" data-i18n="textOption">Text / Message</option>
                     <option value="url" data-i18n="urlOption">Website URL</option>
@@ -108,78 +130,135 @@
 
                 <div id="textArea">
                     <label for="qrContent" data-i18n="enterText">Enter Text</label>
-                    <textarea id="qrContent" data-i18n-placeholder="messagePlaceholder" placeholder="Write your private message here..."></textarea>
+                    <textarea id="qrContent"
+                        data-i18n-placeholder="messagePlaceholder"
+                        placeholder="Write your private message here..."></textarea>
                 </div>
 
                 <div id="urlArea" class="hidden">
                     <label for="qrUrl" data-i18n="websiteURL">Website URL</label>
-                    <input type="url" id="qrUrl" placeholder="https://example.com">
+                    <input type="url" id="qrUrl"
+                        placeholder="https://example.com">
                 </div>
 
                 <div id="fileArea" class="hidden">
                     <label for="qrFile" data-i18n="chooseFile">Choose File</label>
-                    <input type="file" id="qrFile" accept="image/*,video/*,audio/*,.pdf,.ppt,.pptx,.doc,.docx,.txt">
-                    <p class="muted" data-i18n="maxSize">Maximum file size: 25 MB</p>
+                    <input type="file" id="qrFile"
+                        accept="image/*,video/*,audio/*,.pdf,.ppt,.pptx,.doc,.docx,.txt">
+
+                    <p class="muted" data-i18n="maxSize">
+                        Maximum file size: 25 MB
+                    </p>
+
                     <p id="selectedFile" class="file-name"></p>
                 </div>
 
                 <div class="password-grid">
                     <div>
-                        <label for="qrPassword" data-i18n="createPassword">Create Password</label>
-                        <input type="password" id="qrPassword" autocomplete="new-password" data-i18n-placeholder="passwordPlaceholder" placeholder="Minimum 8 characters">
+                        <label for="qrPassword" data-i18n="createPassword">
+                            Create Password
+                        </label>
+                        <input type="password" id="qrPassword"
+                            data-i18n-placeholder="passwordPlaceholder"
+                            placeholder="Minimum 8 characters">
                     </div>
+
                     <div>
-                        <label for="confirmPassword" data-i18n="confirmPassword">Confirm Password</label>
-                        <input type="password" id="confirmPassword" autocomplete="new-password" data-i18n-placeholder="confirmPlaceholder" placeholder="Confirm password">
+                        <label for="confirmPassword" data-i18n="confirmPassword">
+                            Confirm Password
+                        </label>
+                        <input type="password" id="confirmPassword"
+                            data-i18n-placeholder="confirmPlaceholder"
+                            placeholder="Confirm password">
                     </div>
                 </div>
 
-                <div class="security-note" data-i18n="securityNote">🔒 Your content is encrypted before cloud upload. Your password is never stored.</div>
-                <button class="primary-btn" id="generateBtn"><span data-i18n="generateButton">Generate Secure QR →</span></button>
-                <p id="message" class="status-message" role="status" aria-live="polite"></p>
+                <div class="security-note" data-i18n="securityNote">
+                    🔒 Your content is encrypted before cloud upload.
+                    Your password is never stored.
+                </div>
+
+                <button class="primary-btn" id="generateBtn">
+                    <span data-i18n="generateButton">Generate Secure QR →</span>
+                </button>
+
+                <p id="message" class="status-message" role="status"></p>
             </div>
 
             <div class="panel preview-panel">
                 <span class="eyebrow" data-i18n="yourQRCode">YOUR QR CODE</span>
                 <h2 data-i18n="qrPreview">QR Preview</h2>
+
                 <div class="qr-placeholder">
                     <div id="qrcode"></div>
-                    <p id="qrPlaceholderText" data-i18n="qrWaiting">Your secure QR code will appear here.</p>
+                    <p id="qrPlaceholderText" data-i18n="qrWaiting">
+                        Your secure QR code will appear here.
+                    </p>
                 </div>
-                <button class="secondary-btn" id="downloadBtn" disabled>↓ <span data-i18n="downloadQR">Download QR Code</span></button>
-                <p class="muted center" data-i18n="scanInstruction">Scan using any standard mobile QR scanner.</p>
+
+                <button class="secondary-btn" id="downloadBtn" disabled>
+                    ↓ <span data-i18n="downloadQR">Download QR Code</span>
+                </button>
+
+                <p class="muted center" data-i18n="scanInstruction">
+                    Scan using any standard mobile QR scanner.
+                </p>
             </div>
+
         </section>
 
+        <!-- SCANNER -->
         <section id="scanner" class="page-view panel">
             <span class="eyebrow" data-i18n="scanEyebrow">SCAN QR CODE</span>
             <h2 data-i18n="scannerTitle">QR Code Scanner</h2>
-            <p class="muted" data-i18n="scannerDescription">Scan a Secure QR code using your camera or upload a QR image.</p>
+
+            <p class="muted" data-i18n="scannerDescription">
+                Scan a Secure QR code using your camera or upload a QR image.
+            </p>
+
             <div id="reader"></div>
+
             <div class="button-row">
-                <button class="primary-btn" id="startCameraBtn" data-i18n="startCamera">Start Camera</button>
-                <button class="outline-btn" id="stopCameraBtn" data-i18n="stopCamera">Stop Camera</button>
+                <button class="primary-btn" id="startCameraBtn"
+                    data-i18n="startCamera">Start Camera</button>
+
+                <button class="outline-btn" id="stopCameraBtn"
+                    data-i18n="stopCamera">Stop Camera</button>
             </div>
+
             <label for="qrImage" data-i18n="uploadQR">Upload QR Image</label>
             <input type="file" id="qrImage" accept="image/*">
-            <p id="scanStatus" class="status-message" role="status" aria-live="polite"></p>
+
+            <p id="scanStatus" class="status-message" role="status"></p>
         </section>
 
+        <!-- HISTORY -->
         <section id="history" class="page-view panel">
             <span class="eyebrow" data-i18n="savedCodes">YOUR SAVED CODES</span>
             <h2 data-i18n="historyTitle">QR Generation History</h2>
-            <p class="muted" data-i18n="historyDescription">Your recently generated QR codes on this browser.</p>
-            <div id="historyList"><p class="muted" data-i18n="noHistory">No history available.</p></div>
+
+            <p class="muted" data-i18n="historyDescription">
+                Your recently generated QR codes on this browser.
+            </p>
+
+            <div id="historyList">
+                <p class="muted" data-i18n="noHistory">No history available.</p>
+            </div>
         </section>
 
+        <!-- SETTINGS -->
         <section id="settings" class="page-view panel">
             <span class="eyebrow" data-i18n="personalize">PERSONALIZE</span>
             <h2 data-i18n="settingsTitle">Settings</h2>
+
             <div class="settings-row">
                 <div>
                     <h3 data-i18n="language">Language</h3>
-                    <p class="muted" data-i18n="languageDescription">Choose your preferred language.</p>
+                    <p class="muted" data-i18n="languageDescription">
+                        Choose your preferred language.
+                    </p>
                 </div>
+
                 <select id="languageSelect">
                     <option value="en">English</option>
                     <option value="ta">தமிழ்</option>
@@ -187,35 +266,67 @@
                     <option value="hi">हिन्दी</option>
                 </select>
             </div>
+
             <div class="settings-row">
                 <div>
                     <h3 data-i18n="appearance">Appearance</h3>
-                    <p class="muted" data-i18n="appearanceDescription">Choose light or dark mode.</p>
+                    <p class="muted" data-i18n="appearanceDescription">
+                        Choose light or dark mode.
+                    </p>
                 </div>
+
                 <select id="themeSelect">
                     <option value="dark" data-i18n="darkMode">Dark Mode</option>
                     <option value="light" data-i18n="lightMode">Light Mode</option>
                 </select>
             </div>
+
             <div class="privacy-box">
                 <h3 data-i18n="privacyTitle">🔐 Privacy Policy</h3>
-                <p class="muted" data-i18n="privacyDescription">Your content is encrypted in your browser using AES-256-GCM. Your password is not uploaded or stored.</p>
+                <p class="muted" data-i18n="privacyDescription">
+                    Your content is encrypted in your browser using AES-256-GCM.
+                    Your password is not uploaded or stored.
+                </p>
             </div>
         </section>
 
+        <!-- DECRYPTION -->
         <section id="decryptPanel" class="page-view panel decrypt-panel">
+
             <div class="decrypt-icon">🔐</div>
-            <span class="eyebrow" data-i18n="passwordProtected">PASSWORD PROTECTED</span>
+
+            <span class="eyebrow" data-i18n="passwordProtected">
+                PASSWORD PROTECTED
+            </span>
+
             <h2 data-i18n="unlockTitle">Unlock Secure QR</h2>
-            <p id="decryptFileName" class="muted" data-i18n="unlockDescription">Enter the password to access this content.</p>
-            <label for="decryptPassword" data-i18n="enterPassword">Enter Password</label>
-            <input type="password" id="decryptPassword" autocomplete="current-password" data-i18n-placeholder="unlockPlaceholder" placeholder="Enter your QR password">
-            <button class="primary-btn" id="decryptBtn"><span data-i18n="unlockButton">Unlock Content →</span></button>
-            <p id="decryptMessage" class="status-message" role="status" aria-live="polite"></p>
+
+            <p id="decryptFileName" class="muted"
+                data-i18n="unlockDescription">
+                Enter the password to access this content.
+            </p>
+
+            <label for="decryptPassword" data-i18n="enterPassword">
+                Enter Password
+            </label>
+
+            <input type="password" id="decryptPassword"
+                data-i18n-placeholder="unlockPlaceholder"
+                placeholder="Enter your QR password">
+
+            <button class="primary-btn" id="decryptBtn">
+                <span data-i18n="unlockButton">Unlock Content →</span>
+            </button>
+
+            <p id="decryptMessage" class="status-message" role="status"></p>
+
             <div id="decryptedResult"></div>
         </section>
 
-        <footer data-i18n="footer">Secure QR Generator · Diploma CSE Project</footer>
+        <footer data-i18n="footer">
+            
+        </footer>
+
     </main>
 </div>
 
@@ -223,5 +334,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="script.js"></script>
+
 </body>
 </html>
