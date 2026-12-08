@@ -18,11 +18,26 @@ let scanner = null;
 let activeObjectURL = null;
 let currentLanguage = "en";
 let scannerStarting = false;
+let currentUser = null;
+let authMode = "login";
+let authBusy = false;
+let recipientMode = new URLSearchParams(window.location.search).has("qr");
 
 // HELPERS
 
 function el(id) {
-    return document.getElementById(id);
+    const aliases = {
+        authScreen: ["authScreen", "authPage"],
+        authSubmitBtn: ["authSubmitBtn", "authSubmit"],
+        accountEmail: ["accountEmail", "sidebarUserEmail"],
+        authNameWrap: ["authNameWrap", "nameLabel"]
+    };
+    const candidates = aliases[id] || [id];
+    for (const candidate of candidates) {
+        const found = document.getElementById(candidate);
+        if (found) return found;
+    }
+    return null;
 }
 
 function t(key) {
@@ -39,11 +54,13 @@ function showMessage(id, message, error = false) {
     element.classList.toggle("error", error);
 }
 
+function historyStorageKey() {
+    return `secureQRHistory:${currentUser?.id || "guest"}`;
+}
+
 function getHistory() {
     try {
-        return JSON.parse(
-            localStorage.getItem("secureQRHistory") || "[]"
-        );
+        return JSON.parse(localStorage.getItem(historyStorageKey()) || "[]");
     } catch {
         return [];
     }
@@ -57,7 +74,7 @@ function saveHistory(item) {
     history.unshift(item);
 
     localStorage.setItem(
-        "secureQRHistory",
+        historyStorageKey(),
         JSON.stringify(history.slice(0, 50))
     );
 
@@ -315,13 +332,13 @@ const translations = {
         createPassword: "పాస్‌వర్డ్ సృష్టించండి",
         confirmPassword: "పాస్‌వర్డ్ నిర్ధారించండి",
         passwordPlaceholder: "కనీసం 8 అక్షరాలు",
-        confirmPlaceholder: "పాస్‌వర్డ్‌ను నిర్ధారించండి",
-        securityNote: "🔒 అప్‌లోడ్‌కు ముందు మీ సమాచారం ఎన్‌క్రిప్ట్ చేయబడుతుంది. మీ పాస్‌వర్డ్ నిల్వ చేయబడదు.",
+        confirmPlaceholder: "పాస్‌వర్డ్ మళ్లీ నమోదు చేయండి",
+        securityNote: "🔒 అప్‌లోడ్‌కు ముందు కంటెంట్ ఎన్‌క్రిప్ట్ అవుతుంది. మీ పాస్‌వర్డ్ నిల్వ చేయబడదు.",
         generateButton: "సురక్షిత QR సృష్టించండి →",
         yourQRCode: "మీ QR కోడ్",
         qrPreview: "QR ప్రివ్యూ",
         qrWaiting: "మీ సురక్షిత QR ఇక్కడ కనిపిస్తుంది.",
-        downloadQR: "QR కోడ్ డౌన్‌లోడ్ చేయండి",
+        downloadQR: "QR కోడ్ డౌన్‌లోడ్",
         scanInstruction: "ఏదైనా మొబైల్ QR స్కానర్‌తో స్కాన్ చేయండి.",
         scanEyebrow: "QR స్కాన్",
         scannerTitle: "QR కోడ్ స్కానర్",
@@ -331,8 +348,8 @@ const translations = {
         uploadQR: "QR చిత్రాన్ని అప్‌లోడ్ చేయండి",
         savedCodes: "మీ సేవ్ చేసిన కోడ్‌లు",
         historyTitle: "QR జనరేషన్ చరిత్ర",
-        historyDescription: "ఈ బ్రౌజర్‌లో మీరు ఇటీవల సృష్టించిన QR కోడ్‌లు.",
-        noHistory: "చరిత్ర అందుబాటులో లేదు.",
+        historyDescription: "ఈ బ్రౌజర్‌లో ఇటీవల సృష్టించిన QR కోడ్‌లు.",
+        noHistory: "చరిత్ర లేదు.",
         personalize: "వ్యక్తిగతీకరణ",
         settingsTitle: "సెట్టింగ్‌లు",
         language: "భాష",
@@ -342,48 +359,48 @@ const translations = {
         darkMode: "డార్క్ మోడ్",
         lightMode: "లైట్ మోడ్",
         privacyTitle: "🔐 గోప్యతా విధానం",
-        privacyDescription: "మీ సమాచారం AES-256-GCM ద్వారా బ్రౌజర్‌లో ఎన్‌క్రిప్ట్ చేయబడుతుంది. పాస్‌వర్డ్ అప్‌లోడ్ లేదా నిల్వ చేయబడదు.",
+        privacyDescription: "మీ కంటెంట్ AES-256-GCMతో బ్రౌజర్‌లో ఎన్‌క్రిప్ట్ అవుతుంది. పాస్‌వర్డ్ అప్‌లోడ్ లేదా నిల్వ చేయబడదు.",
         passwordProtected: "పాస్‌వర్డ్ రక్షణ",
-        unlockTitle: "సురక్షిత QR తెరవండి",
-        unlockDescription: "సమాచారాన్ని పొందడానికి పాస్‌వర్డ్ నమోదు చేయండి.",
+        unlockTitle: "సురక్షిత QR అన్‌లాక్",
+        unlockDescription: "కంటెంట్‌ను చూడటానికి పాస్‌వర్డ్ నమోదు చేయండి.",
         enterPassword: "పాస్‌వర్డ్ నమోదు చేయండి",
-        unlockPlaceholder: "మీ QR పాస్‌వర్డ్",
-        unlockButton: "కంటెంట్ తెరవండి →",
+        unlockPlaceholder: "మీ QR పాస్‌వర్డ్ నమోదు చేయండి",
+        unlockButton: "కంటెంట్ అన్‌లాక్ →",
         footer: "Secure QR Generator · Diploma CSE Project",
         pageDashboard: "డాష్‌బోర్డ్",
         pageGenerator: "QR సృష్టించండి",
         pageScanner: "QR స్కానర్",
         pageHistory: "QR చరిత్ర",
         pageSettings: "సెట్టింగ్‌లు",
-        pageDecrypt: "సురక్షిత QR తెరవండి",
+        pageDecrypt: "సురక్షిత QR అన్‌లాక్",
         enterMessage: "మీ సందేశాన్ని నమోదు చేయండి.",
         enterURL: "వెబ్‌సైట్ URL నమోదు చేయండి.",
         invalidURL: "HTTP మరియు HTTPS URLలు మాత్రమే అనుమతించబడతాయి.",
         selectFile: "ముందుగా ఫైల్ ఎంచుకోండి.",
         largeFile: "గరిష్ట ఫైల్ పరిమాణం 25 MB.",
         passwordShort: "పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి.",
-        passwordMismatch: "పాస్‌వర్డ్‌లు సరిపోలడం లేదు.",
+        passwordMismatch: "పాస్‌వర్డ్‌లు సరిపోలలేదు.",
         qrSuccess: "సురక్షిత QR విజయవంతంగా సృష్టించబడింది!",
-        qrFailed: "QR సృష్టించడంలో విఫలమైంది.",
+        qrFailed: "QR సృష్టి విఫలమైంది.",
         qrReady: "మీ సురక్షిత QR సిద్ధంగా ఉంది!",
         generateFirst: "ముందుగా QR సృష్టించండి.",
         invalidLink: "చెల్లని QR లింక్.",
-        enterYourPassword: "పాస్‌వర్డ్ నమోదు చేయండి.",
-        wrongPassword: "యాక్సెస్ నిరాకరించబడింది. తప్పు పాస్‌వర్డ్ లేదా QR సమాచారం అందుబాటులో లేదు.",
-        unlocked: "కంటెంట్ విజయవంతంగా తెరవబడింది!",
+        enterYourPassword: "మీ పాస్‌వర్డ్ నమోదు చేయండి.",
+        wrongPassword: "యాక్సెస్ నిరాకరించబడింది. తప్పు పాస్‌వర్డ్ లేదా కంటెంట్ అందుబాటులో లేదు.",
+        unlocked: "కంటెంట్ విజయవంతంగా అన్‌లాక్ చేయబడింది!",
         cameraStarted: "కెమెరా స్కానర్ ప్రారంభమైంది.",
         cameraStopped: "కెమెరా ఆగిపోయింది.",
-        cameraError: "కెమెరా అందుబాటులో లేదు. HTTPS మరియు కెమెరా అనుమతి అవసరం.",
+        cameraError: "కెమెరా అందుబాటులో లేదు. HTTPS ఉపయోగించి అనుమతి ఇవ్వండి.",
         scannerBusy: "స్కానర్ ఇప్పటికే ప్రారంభమవుతోంది.",
         scannerLibrary: "స్కానర్ లైబ్రరీ అందుబాటులో లేదు.",
-        uploadImage: "ఈ QR చిత్రాన్ని చదవలేకపోయాము.",
+        uploadImage: "ఈ QR చిత్రాన్ని చదవలేకపోయాం.",
         invalidQR: "చెల్లని QR కోడ్.",
         notSecureQR: "ఇది సరైన Secure QR లింక్ కాదు.",
         noHistoryText: "QR చరిత్ర లేదు.",
         openQR: "QR తెరవండి",
-        downloadFile: "↓ డీక్రిప్ట్ చేసిన ఫైల్ డౌన్‌లోడ్ చేయండి",
+        downloadFile: "↓ డీక్రిప్ట్ చేసిన ఫైల్ డౌన్‌లోడ్",
         uploading: "ఎన్‌క్రిప్ట్ చేసి అప్‌లోడ్ చేస్తోంది...",
-        unlocking: "తెరుస్తోంది...",
+        unlocking: "అన్‌లాక్ చేస్తోంది...",
         fileUnavailable: "ఫైల్ అందుబాటులో లేదు.",
         qrMissing: "Secure QR ID లేదు."
     },
@@ -495,37 +512,94 @@ const translations = {
     }
 };
 
-// APPLY LANGUAGE
+// AUTH SCREEN TRANSLATIONS
+const authTranslations = {
+    en: {
+        titleLogin: "Welcome back", subtitleLogin: "Sign in to continue to your Secure QR workspace.",
+        titleSignup: "Create your account", subtitleSignup: "Create an account to access your Secure QR workspace.",
+        google: "Continue with Google", divider: "or continue with email",
+        fullName: "Full name", namePlaceholder: "Your name", email: "Email address",
+        emailPlaceholder: "you@example.com", password: "Password", passwordPlaceholder: "Enter your password",
+        signIn: "Sign in", createAccount: "Create account", newUser: "New to Secure QR?",
+        existingUser: "Already have an account?", logout: "Log out"
+    },
+    ta: {
+        titleLogin: "மீண்டும் வரவேற்கிறோம்", subtitleLogin: "Secure QR பணியிடத்தைத் தொடர உள்நுழையவும்.",
+        titleSignup: "உங்கள் கணக்கை உருவாக்குங்கள்", subtitleSignup: "Secure QR பயன்படுத்த புதிய கணக்கை உருவாக்குங்கள்.",
+        google: "Google மூலம் தொடரவும்", divider: "அல்லது மின்னஞ்சல் மூலம் தொடரவும்",
+        fullName: "முழு பெயர்", namePlaceholder: "உங்கள் பெயர்", email: "மின்னஞ்சல் முகவரி",
+        emailPlaceholder: "உங்கள் மின்னஞ்சல்", password: "கடவுச்சொல்", passwordPlaceholder: "கடவுச்சொல்லை உள்ளிடவும்",
+        signIn: "உள்நுழைய", createAccount: "கணக்கை உருவாக்கு", newUser: "Secure QR-க்கு புதியவரா?",
+        existingUser: "ஏற்கனவே கணக்கு உள்ளதா?", logout: "வெளியேறு"
+    },
+    te: {
+        titleLogin: "తిరిగి స్వాగతం", subtitleLogin: "మీ Secure QR వర్క్‌స్పేస్‌ను కొనసాగించడానికి సైన్ ఇన్ చేయండి.",
+        titleSignup: "మీ ఖాతాను సృష్టించండి", subtitleSignup: "Secure QR ఉపయోగించడానికి కొత్త ఖాతాను సృష్టించండి.",
+        google: "Googleతో కొనసాగించండి", divider: "లేదా ఇమెయిల్‌తో కొనసాగించండి",
+        fullName: "పూర్తి పేరు", namePlaceholder: "మీ పేరు", email: "ఇమెయిల్ చిరునామా",
+        emailPlaceholder: "మీ ఇమెయిల్", password: "పాస్‌వర్డ్", passwordPlaceholder: "మీ పాస్‌వర్డ్ నమోదు చేయండి",
+        signIn: "సైన్ ఇన్", createAccount: "ఖాతా సృష్టించండి", newUser: "Secure QRకి కొత్తవారా?",
+        existingUser: "ఇప్పటికే ఖాతా ఉందా?", logout: "లాగ్ అవుట్"
+    },
+    hi: {
+        titleLogin: "वापसी पर स्वागत है", subtitleLogin: "अपने Secure QR कार्यक्षेत्र में जारी रखने के लिए साइन इन करें।",
+        titleSignup: "अपना खाता बनाएं", subtitleSignup: "Secure QR का उपयोग करने के लिए नया खाता बनाएं।",
+        google: "Google से जारी रखें", divider: "या ईमेल से जारी रखें",
+        fullName: "पूरा नाम", namePlaceholder: "आपका नाम", email: "ईमेल पता",
+        emailPlaceholder: "आपका ईमेल", password: "पासवर्ड", passwordPlaceholder: "अपना पासवर्ड दर्ज करें",
+        signIn: "साइन इन", createAccount: "खाता बनाएं", newUser: "Secure QR पर नए हैं?",
+        existingUser: "पहले से खाता है?", logout: "लॉग आउट"
+    }
+};
 
 function changeLanguage() {
-    currentLanguage = el("languageSelect").value || "en";
-
+    currentLanguage = el("languageSelect")?.value || "en";
+    const authText = authTranslations[currentLanguage] || authTranslations.en;
     document.documentElement.lang = currentLanguage;
 
     document.querySelectorAll("[data-i18n]").forEach(element => {
         const key = element.dataset.i18n;
         const translated = t(key);
-
-        // Only banner title uses intentional HTML line break
-        if (key === "bannerTitle") {
-            element.innerHTML = translated;
-        } else {
-            element.textContent = translated;
-        }
+        if (key === "bannerTitle") element.innerHTML = translated;
+        else element.textContent = translated;
     });
 
     document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
         element.placeholder = t(element.dataset.i18nPlaceholder);
     });
 
+    // Translate authentication screen labels and controls.
+    if (el("authTitle")) el("authTitle").textContent = authMode === "signup" ? authText.titleSignup : authText.titleLogin;
+    if (el("authSubtitle")) el("authSubtitle").textContent = authMode === "signup" ? authText.subtitleSignup : authText.subtitleLogin;
+    if (el("googleLoginBtn")) el("googleLoginBtn").innerHTML = '<span class="google-mark" aria-hidden="true">G</span> ' + authText.google;
+    const divider = document.querySelector(".auth-divider span");
+    if (divider) divider.textContent = authText.divider;
+    const labels = document.querySelectorAll("#authForm label");
+    labels.forEach(label => {
+        if (label.htmlFor === "authName") label.textContent = authText.fullName;
+        if (label.htmlFor === "authEmail") label.textContent = authText.email;
+        if (label.htmlFor === "authPassword") label.textContent = authText.password;
+    });
+    if (el("authName")) el("authName").placeholder = authText.namePlaceholder;
+    if (el("authEmail")) el("authEmail").placeholder = authText.emailPlaceholder;
+    if (el("authPassword")) el("authPassword").placeholder = authText.passwordPlaceholder;
+    if (el("authSubmitBtn")) el("authSubmitBtn").textContent = authMode === "signup" ? authText.createAccount : authText.signIn;
+    if (el("authSwitchText")) el("authSwitchText").textContent = authMode === "signup" ? authText.existingUser : authText.newUser;
+    if (el("authModeBtn")) el("authModeBtn").textContent = authMode === "signup" ? authText.signIn : authText.createAccount;
+    if (el("logoutBtn")) el("logoutBtn").textContent = authText.logout;
+
     localStorage.setItem("secureQRLanguage", currentLanguage);
-
     const currentPage = getCurrentPage();
-    updatePageTitle(currentPage);
+    if (el("pageTitle")) updatePageTitle(currentPage);
 
-    if (getHistory().length === 0) {
-        loadHistory();
+    // Refresh dynamic controls and history in the selected language.
+    if (el("generateBtn") && !el("generateBtn").disabled) el("generateBtn").textContent = t("generateButton");
+    if (el("downloadBtn")) {
+        const span = el("downloadBtn").querySelector("span");
+        if (span) span.textContent = t("downloadQR");
     }
+    if (el("decryptBtn") && !el("decryptBtn").disabled) el("decryptBtn").textContent = t("unlockButton");
+    loadHistory();
 }
 
 // =========================================
@@ -564,6 +638,7 @@ function showPage(page, updateAddress = true) {
     // Stop camera when leaving scanner
     if (page !== "scanner" && scanner) {
         stopScanner();
+
     }
 
     document.querySelectorAll(".page-view").forEach(section => {
@@ -815,8 +890,11 @@ async function generateQR() {
         button.disabled = true;
         button.textContent = t("uploading");
 
-        const session = await ensureAnonymousSession();
-        const ownerId = session.user.id;
+        const { data: userData, error: userError } = await db.auth.getUser();
+        if (userError || !userData.user || userData.user.is_anonymous) {
+            throw new Error("Please sign in before generating a QR code.");
+        }
+        const ownerId = userData.user.id;
 
         // Encrypt before cloud upload
         const encrypted = await encryptContent(data, password);
@@ -1201,6 +1279,7 @@ async function startScanner() {
             "scanStatus",
             t("cameraError"),
             true
+
         );
     } finally {
         scannerStarting = false;
@@ -1469,6 +1548,187 @@ function changeTheme() {
 }
 
 // =========================================
+// AUTHENTICATION (EMAIL + GOOGLE)
+// =========================================
+
+function setAuthMode(mode) {
+    authMode = mode;
+    const signup = mode === "signup";
+    const words = authTranslations[currentLanguage] || authTranslations.en;
+    if (el("authTitle")) el("authTitle").textContent = signup ? words.titleSignup : words.titleLogin;
+    if (el("authSubtitle")) el("authSubtitle").textContent = signup ? words.subtitleSignup : words.subtitleLogin;
+    if (el("authSubmitBtn")) el("authSubmitBtn").textContent = signup ? words.createAccount : words.signIn;
+    if (el("authSwitchText")) el("authSwitchText").textContent = signup ? words.existingUser : words.newUser;
+    if (el("authModeBtn")) el("authModeBtn").textContent = signup ? words.signIn : words.createAccount;
+    if (el("authNameWrap")) el("authNameWrap").classList.toggle("hidden", !signup);
+    if (el("authName")) {
+        el("authName").classList.toggle("hidden", !signup && el("authNameWrap") === el("authName"));
+        el("authName").required = signup;
+    }
+    const nameLabel = document.querySelector('label[for="authName"]');
+    if (nameLabel) nameLabel.classList.toggle("hidden", !signup);
+    if (el("authPassword")) el("authPassword").autocomplete = signup ? "new-password" : "current-password";
+    document.querySelectorAll("#loginTab, #signupTab").forEach(tab => tab.classList.toggle("active", tab.id === (signup ? "signupTab" : "loginTab")));
+    showMessage("authMessage", "");
+}
+
+function showAuthScreen() {
+    el("authScreen")?.classList.remove("hidden");
+    if (el("appShell")) {
+        el("appShell").style.display = "none";
+        el("appShell").classList.add("hidden");
+    }
+    document.body.classList.remove("recipient-mode");
+}
+
+function showWorkspace(user) {
+    currentUser = user;
+    el("authScreen")?.classList.add("hidden");
+    if (el("appShell")) {
+        el("appShell").style.display = "";
+        el("appShell").classList.remove("hidden");
+    }
+    document.body.classList.remove("recipient-mode");
+    el("accountEmail").textContent = user.email || "Signed in with Google";
+    el("accountEmail").title = user.email || "";
+    loadHistory();
+    const page = getCurrentPage();
+    showPage(["dashboard", "generator", "scanner", "history", "settings"].includes(page) ? page : "dashboard", false);
+}
+
+async function handleAuthSubmit(event) {
+    event.preventDefault();
+    if (authBusy) return;
+
+    const email = el("authEmail").value.trim();
+    const password = el("authPassword").value;
+    const fullName = el("authName").value.trim();
+
+    if (!email || !password) {
+        return showMessage("authMessage", "Enter your email and password.", true);
+    }
+    if (authMode === "signup" && password.length < 6) {
+        return showMessage("authMessage", "Password must contain at least 6 characters.", true);
+    }
+
+    authBusy = true;
+    if (el("authSubmitBtn")) el("authSubmitBtn").disabled = true;
+    if (el("googleLoginBtn")) el("googleLoginBtn").disabled = true;
+    showMessage("authMessage", authMode === "signup" ? "Creating your account..." : "Signing in...");
+
+    try {
+        if (authMode === "signup") {
+            const { data, error } = await db.auth.signUp({
+                email,
+                password,
+                options: {
+                    data: fullName ? { full_name: fullName } : {},
+                    emailRedirectTo: window.location.origin + window.location.pathname
+                }
+            });
+            if (error) throw error;
+
+            if (data.session && data.user && !data.user.is_anonymous) {
+                showWorkspace(data.user);
+            } else {
+                showMessage("authMessage", "Account created. Check your email and confirm your address, then sign in.");
+            }
+        } else {
+            const { data, error } = await db.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            if (!data.user || data.user.is_anonymous) throw new Error("Sign-in did not return an authenticated account.");
+            showWorkspace(data.user);
+        }
+    } catch (error) {
+        console.error("Authentication error:", error);
+        showMessage("authMessage", error.message || "Authentication failed. Please try again.", true);
+    } finally {
+        authBusy = false;
+        if (el("authSubmitBtn")) el("authSubmitBtn").disabled = false;
+        if (el("googleLoginBtn")) el("googleLoginBtn").disabled = false;
+    }
+}
+
+async function signInWithGoogle() {
+    if (authBusy) return;
+    authBusy = true;
+    if (el("googleLoginBtn")) el("googleLoginBtn").disabled = true;
+    showMessage("authMessage", "Connecting to Google...");
+    try {
+        const { error } = await db.auth.signInWithOAuth({
+            provider: "google",
+            options: {
+                redirectTo: window.location.origin + window.location.pathname
+            }
+        });
+        if (error) throw error;
+    } catch (error) {
+        console.error("Google sign-in error:", error);
+        showMessage("authMessage", error.message || "Google sign-in failed.", true);
+        authBusy = false;
+        if (el("googleLoginBtn")) el("googleLoginBtn").disabled = false;
+    }
+}
+
+async function signOutUser() {
+    const button = el("logoutBtn");
+    button.disabled = true;
+    try {
+        const { error } = await db.auth.signOut();
+        if (error) throw error;
+        currentUser = null;
+        el("authForm")?.reset();
+        setAuthMode("login");
+        showAuthScreen();
+    } catch (error) {
+        console.error("Sign-out error:", error);
+        alert(error.message || "Unable to sign out.");
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function initializeAuthentication() {
+    if (recipientMode) {
+        // A QR recipient must be able to unlock shared content without an account.
+        document.body.classList.add("recipient-mode");
+        el("authScreen")?.classList.add("hidden");
+        if (el("appShell")) {
+        el("appShell").style.display = "";
+        el("appShell").classList.remove("hidden");
+    }
+        currentUser = null;
+        return;
+    }
+
+    setAuthMode("login");
+    showAuthScreen();
+
+    const { data, error } = await db.auth.getSession();
+    if (error) throw error;
+
+    const user = data.session?.user;
+    if (user && !user.is_anonymous) {
+        showWorkspace(user);
+    } else {
+        // Clear a legacy anonymous session: it does not satisfy mandatory login.
+        if (user?.is_anonymous) await db.auth.signOut();
+        showAuthScreen();
+    }
+
+    db.auth.onAuthStateChange((_event, session) => {
+        if (recipientMode) return;
+        const sessionUser = session?.user;
+        if (sessionUser && !sessionUser.is_anonymous) {
+            showWorkspace(sessionUser);
+        } else {
+            currentUser = null;
+            showAuthScreen();
+        }
+    });
+}
+
+// =========================================
 // EVENTS
 // =========================================
 
@@ -1513,11 +1773,19 @@ el("decryptPassword").addEventListener("keydown", event => {
     }
 });
 
+// Authentication events
+el("authForm")?.addEventListener("submit", handleAuthSubmit);
+el("authModeBtn")?.addEventListener("click", () => setAuthMode(authMode === "login" ? "signup" : "login"));
+el("loginTab")?.addEventListener("click", () => setAuthMode("login"));
+el("signupTab")?.addEventListener("click", () => setAuthMode("signup"));
+el("googleLoginBtn")?.addEventListener("click", signInWithGoogle);
+el("logoutBtn")?.addEventListener("click", signOutUser);
+
 // =========================================
 // INITIALIZATION
 // =========================================
 
-function initializeApp() {
+async function initializeApp() {
     const savedLanguage =
         localStorage.getItem("secureQRLanguage") || "en";
 
@@ -1532,21 +1800,25 @@ function initializeApp() {
 
     changeLanguage();
     changeTheme();
-    loadHistory();
 
     const params = new URLSearchParams(window.location.search);
-
     if (params.has("qr")) {
-        showPage("decryptPanel", false);
-
-        el("decryptFileName").textContent =
-            t("unlockDescription");
-
-    } else {
-        const initialPage = getCurrentPage();
-
-        showPage(initialPage, false);
+        document.body.classList.add("recipient-mode");
+        el("authScreen")?.classList.add("hidden");
+        if (el("appShell")) {
+        el("appShell").style.display = "";
+        el("appShell").classList.remove("hidden");
     }
+        showPage("decryptPanel", false);
+        el("decryptFileName").textContent = t("unlockDescription");
+        return;
+    }
+
+    await initializeAuthentication();
 }
 
-initializeApp();
+initializeApp().catch(error => {
+    console.error("App initialization failed:", error);
+    showAuthScreen();
+    showMessage("authMessage", "Unable to initialize sign-in. Check your Supabase configuration.", true);
+});
