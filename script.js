@@ -26,7 +26,18 @@ let recipientMode = new URLSearchParams(window.location.search).has("qr");
 // HELPERS
 
 function el(id) {
-    return document.getElementById(id);
+    const aliases = {
+        authScreen: ["authScreen", "authPage"],
+        authSubmitBtn: ["authSubmitBtn", "authSubmit"],
+        accountEmail: ["accountEmail", "sidebarUserEmail"],
+        authNameWrap: ["authNameWrap", "nameLabel"]
+    };
+    const candidates = aliases[id] || [id];
+    for (const candidate of candidates) {
+        const found = document.getElementById(candidate);
+        if (found) return found;
+    }
+    return null;
 }
 
 function t(key) {
@@ -84,10 +95,6 @@ const translations = {
         scanner: "QR Scanner",
         history: "QR History",
         settings: "Settings",
-        profile: "Profile",
-        profileEyebrow: "ACCOUNT",
-        profileTitle: "Profile",
-        profileDescription: "Your Secure QR account details.",
         encrypted: "● End-to-end encrypted",
         subtitle: "SECURE FILE SHARING",
         protected: "🔒 Protected",
@@ -505,37 +512,94 @@ const translations = {
     }
 };
 
-// APPLY LANGUAGE
+// AUTH SCREEN TRANSLATIONS
+const authTranslations = {
+    en: {
+        titleLogin: "Welcome back", subtitleLogin: "Sign in to continue to your Secure QR workspace.",
+        titleSignup: "Create your account", subtitleSignup: "Create an account to access your Secure QR workspace.",
+        google: "Continue with Google", divider: "or continue with email",
+        fullName: "Full name", namePlaceholder: "Your name", email: "Email address",
+        emailPlaceholder: "you@example.com", password: "Password", passwordPlaceholder: "Enter your password",
+        signIn: "Sign in", createAccount: "Create account", newUser: "New to Secure QR?",
+        existingUser: "Already have an account?", logout: "Log out"
+    },
+    ta: {
+        titleLogin: "மீண்டும் வரவேற்கிறோம்", subtitleLogin: "Secure QR பணியிடத்தைத் தொடர உள்நுழையவும்.",
+        titleSignup: "உங்கள் கணக்கை உருவாக்குங்கள்", subtitleSignup: "Secure QR பயன்படுத்த புதிய கணக்கை உருவாக்குங்கள்.",
+        google: "Google மூலம் தொடரவும்", divider: "அல்லது மின்னஞ்சல் மூலம் தொடரவும்",
+        fullName: "முழு பெயர்", namePlaceholder: "உங்கள் பெயர்", email: "மின்னஞ்சல் முகவரி",
+        emailPlaceholder: "உங்கள் மின்னஞ்சல்", password: "கடவுச்சொல்", passwordPlaceholder: "கடவுச்சொல்லை உள்ளிடவும்",
+        signIn: "உள்நுழைய", createAccount: "கணக்கை உருவாக்கு", newUser: "Secure QR-க்கு புதியவரா?",
+        existingUser: "ஏற்கனவே கணக்கு உள்ளதா?", logout: "வெளியேறு"
+    },
+    te: {
+        titleLogin: "తిరిగి స్వాగతం", subtitleLogin: "మీ Secure QR వర్క్‌స్పేస్‌ను కొనసాగించడానికి సైన్ ఇన్ చేయండి.",
+        titleSignup: "మీ ఖాతాను సృష్టించండి", subtitleSignup: "Secure QR ఉపయోగించడానికి కొత్త ఖాతాను సృష్టించండి.",
+        google: "Googleతో కొనసాగించండి", divider: "లేదా ఇమెయిల్‌తో కొనసాగించండి",
+        fullName: "పూర్తి పేరు", namePlaceholder: "మీ పేరు", email: "ఇమెయిల్ చిరునామా",
+        emailPlaceholder: "మీ ఇమెయిల్", password: "పాస్‌వర్డ్", passwordPlaceholder: "మీ పాస్‌వర్డ్ నమోదు చేయండి",
+        signIn: "సైన్ ఇన్", createAccount: "ఖాతా సృష్టించండి", newUser: "Secure QRకి కొత్తవారా?",
+        existingUser: "ఇప్పటికే ఖాతా ఉందా?", logout: "లాగ్ అవుట్"
+    },
+    hi: {
+        titleLogin: "वापसी पर स्वागत है", subtitleLogin: "अपने Secure QR कार्यक्षेत्र में जारी रखने के लिए साइन इन करें।",
+        titleSignup: "अपना खाता बनाएं", subtitleSignup: "Secure QR का उपयोग करने के लिए नया खाता बनाएं।",
+        google: "Google से जारी रखें", divider: "या ईमेल से जारी रखें",
+        fullName: "पूरा नाम", namePlaceholder: "आपका नाम", email: "ईमेल पता",
+        emailPlaceholder: "आपका ईमेल", password: "पासवर्ड", passwordPlaceholder: "अपना पासवर्ड दर्ज करें",
+        signIn: "साइन इन", createAccount: "खाता बनाएं", newUser: "Secure QR पर नए हैं?",
+        existingUser: "पहले से खाता है?", logout: "लॉग आउट"
+    }
+};
 
 function changeLanguage() {
-    currentLanguage = el("languageSelect").value || "en";
-
+    currentLanguage = el("languageSelect")?.value || "en";
+    const authText = authTranslations[currentLanguage] || authTranslations.en;
     document.documentElement.lang = currentLanguage;
 
     document.querySelectorAll("[data-i18n]").forEach(element => {
         const key = element.dataset.i18n;
         const translated = t(key);
-
-        // Only banner title uses intentional HTML line break
-        if (key === "bannerTitle") {
-            element.innerHTML = translated;
-        } else {
-            element.textContent = translated;
-        }
+        if (key === "bannerTitle") element.innerHTML = translated;
+        else element.textContent = translated;
     });
 
     document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
         element.placeholder = t(element.dataset.i18nPlaceholder);
     });
 
+    // Translate authentication screen labels and controls.
+    if (el("authTitle")) el("authTitle").textContent = authMode === "signup" ? authText.titleSignup : authText.titleLogin;
+    if (el("authSubtitle")) el("authSubtitle").textContent = authMode === "signup" ? authText.subtitleSignup : authText.subtitleLogin;
+    if (el("googleLoginBtn")) el("googleLoginBtn").innerHTML = '<span class="google-mark" aria-hidden="true">G</span> ' + authText.google;
+    const divider = document.querySelector(".auth-divider span");
+    if (divider) divider.textContent = authText.divider;
+    const labels = document.querySelectorAll("#authForm label");
+    labels.forEach(label => {
+        if (label.htmlFor === "authName") label.textContent = authText.fullName;
+        if (label.htmlFor === "authEmail") label.textContent = authText.email;
+        if (label.htmlFor === "authPassword") label.textContent = authText.password;
+    });
+    if (el("authName")) el("authName").placeholder = authText.namePlaceholder;
+    if (el("authEmail")) el("authEmail").placeholder = authText.emailPlaceholder;
+    if (el("authPassword")) el("authPassword").placeholder = authText.passwordPlaceholder;
+    if (el("authSubmitBtn")) el("authSubmitBtn").textContent = authMode === "signup" ? authText.createAccount : authText.signIn;
+    if (el("authSwitchText")) el("authSwitchText").textContent = authMode === "signup" ? authText.existingUser : authText.newUser;
+    if (el("authModeBtn")) el("authModeBtn").textContent = authMode === "signup" ? authText.signIn : authText.createAccount;
+    if (el("logoutBtn")) el("logoutBtn").textContent = authText.logout;
+
     localStorage.setItem("secureQRLanguage", currentLanguage);
-
     const currentPage = getCurrentPage();
-    updatePageTitle(currentPage);
+    if (el("pageTitle")) updatePageTitle(currentPage);
 
-    if (getHistory().length === 0) {
-        loadHistory();
+    // Refresh dynamic controls and history in the selected language.
+    if (el("generateBtn") && !el("generateBtn").disabled) el("generateBtn").textContent = t("generateButton");
+    if (el("downloadBtn")) {
+        const span = el("downloadBtn").querySelector("span");
+        if (span) span.textContent = t("downloadQR");
     }
+    if (el("decryptBtn") && !el("decryptBtn").disabled) el("decryptBtn").textContent = t("unlockButton");
+    loadHistory();
 }
 
 // =========================================
@@ -548,7 +612,7 @@ const pageTitles = {
     scanner: "pageScanner",
     history: "pageHistory",
     settings: "pageSettings",
-    profile: "profileTitle",
+    profile: "pageProfile",
     decryptPanel: "pageDecrypt"
 };
 
@@ -559,8 +623,8 @@ function getCurrentPage() {
         return "decryptPanel";
     }
 
-    return ["dashboard", "generator", "scanner", "history", "settings", "profile"]
-        .includes(hash) ? hash : "dashboard";
+    return ["dashboard", "generator", "scanner", "history", "settings"]
+        .includes(hash) || hash === "profile" ? hash : "dashboard";
 }
 
 function updatePageTitle(page) {
@@ -1489,73 +1553,43 @@ function changeTheme() {
 function setAuthMode(mode) {
     authMode = mode;
     const signup = mode === "signup";
-    el("authTitle").textContent = signup ? "Create your account" : "Welcome back";
-    el("authSubtitle").textContent = signup
-        ? "Create an account to access your Secure QR workspace."
-        : "Sign in to continue to your Secure QR workspace.";
-    el("authSubmitBtn").textContent = signup ? "Create account" : "Sign in";
-    el("authSwitchText").textContent = signup ? "Already have an account?" : "New to Secure QR?";
-    el("authModeBtn").textContent = signup ? "Sign in" : "Create account";
-    el("authNameWrap").classList.toggle("hidden", !signup);
-    el("authPassword").autocomplete = signup ? "new-password" : "current-password";
+    const words = authTranslations[currentLanguage] || authTranslations.en;
+    if (el("authTitle")) el("authTitle").textContent = signup ? words.titleSignup : words.titleLogin;
+    if (el("authSubtitle")) el("authSubtitle").textContent = signup ? words.subtitleSignup : words.subtitleLogin;
+    if (el("authSubmitBtn")) el("authSubmitBtn").textContent = signup ? words.createAccount : words.signIn;
+    if (el("authSwitchText")) el("authSwitchText").textContent = signup ? words.existingUser : words.newUser;
+    if (el("authModeBtn")) el("authModeBtn").textContent = signup ? words.signIn : words.createAccount;
+    if (el("authNameWrap")) el("authNameWrap").classList.toggle("hidden", !signup);
+    if (el("authName")) {
+        el("authName").classList.toggle("hidden", !signup && el("authNameWrap") === el("authName"));
+        el("authName").required = signup;
+    }
+    const nameLabel = document.querySelector('label[for="authName"]');
+    if (nameLabel) nameLabel.classList.toggle("hidden", !signup);
+    if (el("authPassword")) el("authPassword").autocomplete = signup ? "new-password" : "current-password";
+    document.querySelectorAll("#loginTab, #signupTab").forEach(tab => tab.classList.toggle("active", tab.id === (signup ? "signupTab" : "loginTab")));
     showMessage("authMessage", "");
 }
 
 function showAuthScreen() {
-    el("authScreen").classList.remove("hidden");
-    el("appShell").style.display = "none";
-    document.body.classList.remove("recipient-mode");
-}
-
-function getAccountInfo(user) {
-    const metadata = user.user_metadata || {};
-    const name =
-        metadata.full_name ||
-        metadata.name ||
-        metadata.preferred_name ||
-        (user.email ? user.email.split("@")[0] : "Account");
-    const provider =
-        user.app_metadata?.provider ||
-        user.identities?.[0]?.provider ||
-        "email";
-    const avatarUrl =
-        metadata.avatar_url ||
-        metadata.picture ||
-        "";
-
-    return { name, email: user.email || "", provider, avatarUrl };
-}
-
-function setAvatar(element, name, avatarUrl) {
-    element.textContent = "";
-    if (avatarUrl) {
-        const image = document.createElement("img");
-        image.src = avatarUrl;
-        image.alt = "";
-        image.referrerPolicy = "no-referrer";
-        image.addEventListener("error", () => {
-            element.textContent = name.charAt(0).toUpperCase();
-        });
-        element.appendChild(image);
-    } else {
-        element.textContent = name.charAt(0).toUpperCase();
+    el("authScreen")?.classList.remove("hidden");
+    if (el("appShell")) {
+        el("appShell").style.display = "none";
+        el("appShell").classList.add("hidden");
     }
+    document.body.classList.remove("recipient-mode");
 }
 
 function showWorkspace(user) {
     currentUser = user;
-    el("authScreen").classList.add("hidden");
-    el("appShell").style.display = "";
+    el("authScreen")?.classList.add("hidden");
+    if (el("appShell")) {
+        el("appShell").style.display = "";
+        el("appShell").classList.remove("hidden");
+    }
     document.body.classList.remove("recipient-mode");
-    const account = getAccountInfo(user);
-    el("accountName").textContent = account.name;
-    el("accountName").title = account.name;
-    el("profileName").textContent = account.name;
-    el("profileEmail").textContent = account.email || "No email address";
-    el("profileProvider").textContent =
-        account.provider === "google" ? "Signed in with Google" : "Email account";
-    setAvatar(el("accountAvatar"), account.name, account.avatarUrl);
-    setAvatar(el("profileAvatar"), account.name, account.avatarUrl);
+    el("accountEmail").textContent = user.email || "Signed in with Google";
+    el("accountEmail").title = user.email || "";
     loadHistory();
     const page = getCurrentPage();
     showPage(["dashboard", "generator", "scanner", "history", "settings", "profile"].includes(page) ? page : "dashboard", false);
@@ -1577,8 +1611,8 @@ async function handleAuthSubmit(event) {
     }
 
     authBusy = true;
-    el("authSubmitBtn").disabled = true;
-    el("googleLoginBtn").disabled = true;
+    if (el("authSubmitBtn")) el("authSubmitBtn").disabled = true;
+    if (el("googleLoginBtn")) el("googleLoginBtn").disabled = true;
     showMessage("authMessage", authMode === "signup" ? "Creating your account..." : "Signing in...");
 
     try {
@@ -1609,15 +1643,15 @@ async function handleAuthSubmit(event) {
         showMessage("authMessage", error.message || "Authentication failed. Please try again.", true);
     } finally {
         authBusy = false;
-        el("authSubmitBtn").disabled = false;
-        el("googleLoginBtn").disabled = false;
+        if (el("authSubmitBtn")) el("authSubmitBtn").disabled = false;
+        if (el("googleLoginBtn")) el("googleLoginBtn").disabled = false;
     }
 }
 
 async function signInWithGoogle() {
     if (authBusy) return;
     authBusy = true;
-    el("googleLoginBtn").disabled = true;
+    if (el("googleLoginBtn")) el("googleLoginBtn").disabled = true;
     showMessage("authMessage", "Connecting to Google...");
     try {
         const { error } = await db.auth.signInWithOAuth({
@@ -1631,7 +1665,7 @@ async function signInWithGoogle() {
         console.error("Google sign-in error:", error);
         showMessage("authMessage", error.message || "Google sign-in failed.", true);
         authBusy = false;
-        el("googleLoginBtn").disabled = false;
+        if (el("googleLoginBtn")) el("googleLoginBtn").disabled = false;
     }
 }
 
@@ -1642,7 +1676,7 @@ async function signOutUser() {
         const { error } = await db.auth.signOut();
         if (error) throw error;
         currentUser = null;
-        el("authForm").reset();
+        el("authForm")?.reset();
         setAuthMode("login");
         showAuthScreen();
     } catch (error) {
@@ -1657,8 +1691,11 @@ async function initializeAuthentication() {
     if (recipientMode) {
         // A QR recipient must be able to unlock shared content without an account.
         document.body.classList.add("recipient-mode");
-        el("authScreen").classList.add("hidden");
+        el("authScreen")?.classList.add("hidden");
+        if (el("appShell")) {
         el("appShell").style.display = "";
+        el("appShell").classList.remove("hidden");
+    }
         currentUser = null;
         return;
     }
@@ -1736,12 +1773,12 @@ el("decryptPassword").addEventListener("keydown", event => {
 });
 
 // Authentication events
-el("authForm").addEventListener("submit", handleAuthSubmit);
-el("authModeBtn").addEventListener("click", () => setAuthMode(authMode === "login" ? "signup" : "login"));
-el("googleLoginBtn").addEventListener("click", signInWithGoogle);
-el("logoutBtn").addEventListener("click", signOutUser);
-el("profileLogoutBtn").addEventListener("click", signOutUser);
-el("accountProfileBtn").addEventListener("click", () => showPage("profile"));
+el("authForm")?.addEventListener("submit", handleAuthSubmit);
+el("authModeBtn")?.addEventListener("click", () => setAuthMode(authMode === "login" ? "signup" : "login"));
+el("loginTab")?.addEventListener("click", () => setAuthMode("login"));
+el("signupTab")?.addEventListener("click", () => setAuthMode("signup"));
+el("googleLoginBtn")?.addEventListener("click", signInWithGoogle);
+el("logoutBtn")?.addEventListener("click", signOutUser);
 
 // =========================================
 // INITIALIZATION
@@ -1766,8 +1803,11 @@ async function initializeApp() {
     const params = new URLSearchParams(window.location.search);
     if (params.has("qr")) {
         document.body.classList.add("recipient-mode");
-        el("authScreen").classList.add("hidden");
+        el("authScreen")?.classList.add("hidden");
+        if (el("appShell")) {
         el("appShell").style.display = "";
+        el("appShell").classList.remove("hidden");
+    }
         showPage("decryptPanel", false);
         el("decryptFileName").textContent = t("unlockDescription");
         return;
@@ -1781,3 +1821,183 @@ initializeApp().catch(error => {
     showAuthScreen();
     showMessage("authMessage", "Unable to initialize sign-in. Check your Supabase configuration.", true);
 });
+
+// =========================================
+// FEATURE UPDATE: progress, share, searchable history, safe deletion, profile translations
+// =========================================
+
+const extraTranslations = {
+ en: { profileNav:"Profile", profileEyebrow:"ACCOUNT", profileTitle:"Profile", profileProviderLabel:"Sign-in method:", searchHistory:"Search history", searchPlaceholder:"Search by saved name...", shareQR:"Share QR", share:"Share", rename:"Rename", delete:"Delete", cancel:"Cancel", confirmTitle:"Confirm deletion", confirmDelete:"Delete this QR history item? The associated encrypted file will also be removed if permitted.", renamed:"QR name updated on this browser.", deleted:"QR item deleted.", deleteFailed:"Could not delete this QR item. Check your Supabase delete permissions.", noSearchResults:"No matching QR codes.", progressNote:"Progress shows completed processing stages; exact upload byte progress is not available from the storage client.", stageValidate:"Validating content", stageEncrypt:"Encrypting content", stageUpload:"Uploading encrypted file", stageSave:"Saving secure record", stageQR:"Creating QR code", stageDone:"Completed", profileUnknown:"Not available", pageProfile:"Profile", logout:"Log out", googleProvider:"Google", emailProvider:"Email" },
+ ta: { profileNav:"சுயவிவரம்", profileEyebrow:"கணக்கு", profileTitle:"சுயவிவரம்", profileProviderLabel:"உள்நுழைவு முறை:", searchHistory:"வரலாற்றைத் தேடு", searchPlaceholder:"பெயரால் தேடுங்கள்...", shareQR:"QR பகிர்", share:"பகிர்", rename:"பெயர் மாற்று", delete:"நீக்கு", cancel:"ரத்து", confirmTitle:"நீக்குவதை உறுதிப்படுத்தவும்", confirmDelete:"இந்த QR வரலாற்றை நீக்கவா? அனுமதி இருந்தால் குறியாக்கப்பட்ட கோப்பும் நீக்கப்படும்.", renamed:"இந்த உலாவியில் QR பெயர் மாற்றப்பட்டது.", deleted:"QR நீக்கப்பட்டது.", deleteFailed:"QR நீக்க முடியவில்லை. Supabase delete அனுமதியைச் சரிபார்க்கவும்.", noSearchResults:"பொருத்தமான QR எதுவும் இல்லை.", progressNote:"முடிந்த செயல்பாட்டு நிலைகளின் அடிப்படையில் முன்னேற்றம் காட்டப்படுகிறது; பதிவேற்றத்தின் துல்லியமான byte முன்னேற்றம் கிடைக்காது.", stageValidate:"தகவலைச் சரிபார்க்கிறது", stageEncrypt:"தகவலை குறியாக்கம் செய்கிறது", stageUpload:"குறியாக்கப்பட்ட கோப்பை பதிவேற்றுகிறது", stageSave:"பாதுகாப்பு பதிவை சேமிக்கிறது", stageQR:"QR உருவாக்குகிறது", stageDone:"முடிந்தது", profileUnknown:"கிடைக்கவில்லை", pageProfile:"சுயவிவரம்", logout:"வெளியேறு", googleProvider:"Google", emailProvider:"மின்னஞ்சல்" },
+ te: { profileNav:"ప్రొఫైల్", profileEyebrow:"ఖాతా", profileTitle:"ప్రొఫైల్", profileProviderLabel:"సైన్-ఇన్ విధానం:", searchHistory:"చరిత్రను వెతకండి", searchPlaceholder:"పేరు ద్వారా వెతకండి...", shareQR:"QR షేర్ చేయండి", share:"షేర్", rename:"పేరు మార్చండి", delete:"తొలగించండి", cancel:"రద్దు", confirmTitle:"తొలగింపును నిర్ధారించండి", confirmDelete:"ఈ QR చరిత్ర అంశాన్ని తొలగించాలా? అనుమతి ఉంటే ఎన్‌క్రిప్ట్ చేసిన ఫైల్ కూడా తొలగించబడుతుంది.", renamed:"ఈ బ్రౌజర్‌లో QR పేరు మార్చబడింది.", deleted:"QR తొలగించబడింది.", deleteFailed:"QR తొలగించలేకపోయాం. Supabase delete అనుమతులను తనిఖీ చేయండి.", noSearchResults:"సరిపోలే QRలు లేవు.", progressNote:"పూర్తయిన దశల ఆధారంగా ప్రోగ్రెస్ చూపబడుతుంది; ఖచ్చితమైన upload byte ప్రోగ్రెస్ అందుబాటులో లేదు.", stageValidate:"కంటెంట్‌ను తనిఖీ చేస్తోంది", stageEncrypt:"కంటెంట్‌ను ఎన్‌క్రిప్ట్ చేస్తోంది", stageUpload:"ఎన్‌క్రిప్ట్ చేసిన ఫైల్‌ను అప్‌లోడ్ చేస్తోంది", stageSave:"సురక్షిత రికార్డును సేవ్ చేస్తోంది", stageQR:"QR సృష్టిస్తోంది", stageDone:"పూర్తయింది", profileUnknown:"అందుబాటులో లేదు", pageProfile:"ప్రొఫైల్", logout:"లాగ్ అవుట్", googleProvider:"Google", emailProvider:"ఇమెయిల్" },
+ hi: { profileNav:"प्रोफ़ाइल", profileEyebrow:"खाता", profileTitle:"प्रोफ़ाइल", profileProviderLabel:"साइन-इन तरीका:", searchHistory:"इतिहास खोजें", searchPlaceholder:"नाम से खोजें...", shareQR:"QR साझा करें", share:"साझा करें", rename:"नाम बदलें", delete:"हटाएं", cancel:"रद्द करें", confirmDelete:"क्या यह QR इतिहास आइटम हटाएं? अनुमति होने पर एन्क्रिप्टेड फ़ाइल भी हटाई जाएगी।", renamed:"इस ब्राउज़र में QR का नाम अपडेट हुआ।", deleted:"QR आइटम हटा दिया गया।", deleteFailed:"QR हटाया नहीं जा सका। Supabase delete अनुमति जांचें।", noSearchResults:"कोई मेल खाता QR नहीं मिला।", progressNote:"प्रगति पूरे हुए चरणों को दिखाती है; सटीक upload byte progress उपलब्ध नहीं है।", stageValidate:"सामग्री जांच रहे हैं", stageEncrypt:"सामग्री एन्क्रिप्ट कर रहे हैं", stageUpload:"एन्क्रिप्टेड फ़ाइल अपलोड हो रही है", stageSave:"सुरक्षित रिकॉर्ड सहेज रहे हैं", stageQR:"QR बना रहे हैं", stageDone:"पूरा हुआ", profileUnknown:"उपलब्ध नहीं", pageProfile:"प्रोफ़ाइल", logout:"लॉग आउट", googleProvider:"Google", emailProvider:"ईमेल" }
+};
+
+for (const lang of Object.keys(extraTranslations)) Object.assign(translations[lang] || (translations[lang] = {}), extraTranslations[lang]);
+
+function updateGenerationProgress(percent, stageKey) {
+ const wrap=el("generationProgress"), bar=el("progressBar"), label=el("progressStage"), value=el("progressPercent");
+ if (!wrap || !bar || !label || !value) return;
+ wrap.classList.remove("hidden");
+ bar.style.width=Math.max(0,Math.min(100,percent))+"%";
+ value.textContent=Math.max(0,Math.min(100,percent))+"%";
+ label.textContent=t(stageKey);
+}
+
+async function generateQR() {
+ const button=el("generateBtn");
+ if (button.disabled) return;
+ const password=el("qrPassword").value, confirm=el("confirmPassword").value, type=el("contentType").value;
+ const progress=el("generationProgress");
+ if (!window.crypto?.subtle) return showMessage("message","Please use HTTPS or localhost.",true);
+ if (!window.QRCode) return showMessage("message","QR library unavailable. Reload the page.",true);
+ let data, fileName="secure-content", mimeType="text/plain", uploadedPath=null, saved=false;
+ try {
+  button.disabled=true;
+  if(password.length<8) throw new Error(t("passwordShort"));
+  if(password!==confirm) throw new Error(t("passwordMismatch"));
+  updateGenerationProgress(5,"stageValidate");
+  if(type==="text") { const v=el("qrContent").value; if(!v.trim()) throw new Error(t("enterMessage")); data=new TextEncoder().encode(v); }
+  else if(type==="url") { const v=el("qrUrl").value.trim(); if(!v) throw new Error(t("enterURL")); const u=new URL(v); if(!["http:","https:"].includes(u.protocol)) throw new Error(t("invalidURL")); data=new TextEncoder().encode(u.href); fileName="website-link.txt"; }
+  else if(type==="file") { const f=el("qrFile").files[0]; if(!f) throw new Error(t("selectFile")); if(f.size>25*1024*1024) throw new Error(t("largeFile")); data=await f.arrayBuffer(); fileName=f.name; mimeType=f.type||"application/octet-stream"; }
+  else throw new Error("Unsupported content type.");
+  const {data:userData,error:userError}=await db.auth.getUser();
+  if(userError||!userData.user||userData.user.is_anonymous) throw new Error("Please sign in before generating a QR code.");
+  const ownerId=userData.user.id;
+  updateGenerationProgress(12,"stageEncrypt");
+  const encrypted=await encryptContent(data,password);
+  updateGenerationProgress(48,"stageUpload");
+  const id=crypto.randomUUID(), path=`${ownerId}/${id}.bin`; uploadedPath=path;
+  const encryptedBlob=new Blob([encrypted.encrypted],{type:"application/octet-stream"});
+  const {error:uploadError}=await db.storage.from("encrypted-files").upload(path,encryptedBlob,{contentType:"application/octet-stream",upsert:false});
+  if(uploadError) throw uploadError;
+  updateGenerationProgress(73,"stageSave");
+  const record={id,owner_id:ownerId,storage_path:path,salt:encrypted.salt,iv:encrypted.iv,content_type:type,file_name:fileName,mime_type:mimeType};
+  const {error:saveError}=await db.from("secure_qr").insert(record);
+  if(saveError) throw saveError;
+  saved=true;
+  updateGenerationProgress(88,"stageQR");
+  const qrURL=new URL(window.location.href); qrURL.search=""; qrURL.hash=""; qrURL.searchParams.set("qr",id);
+  el("qrcode").replaceChildren();
+  new QRCode(el("qrcode"),{text:qrURL.href,width:220,height:220,correctLevel:QRCode.CorrectLevel.H});
+  currentQR=id;
+  el("qrPlaceholderText").textContent=t("qrReady");
+  el("downloadBtn").disabled=false; if(el("shareBtn")) el("shareBtn").disabled=false;
+  saveHistory({id,file_name:fileName,content_type:type,created_at:new Date().toISOString()});
+  updateGenerationProgress(100,"stageDone");
+  showMessage("message",t("qrSuccess"));
+  el("qrPassword").value=""; el("confirmPassword").value="";
+ } catch(error) {
+  console.error("QR generation failed:",error);
+  if(uploadedPath && !saved) { try { await db.storage.from("encrypted-files").remove([uploadedPath]); } catch(cleanupError) { console.warn("Encrypted upload cleanup failed:",cleanupError); } }
+  showMessage("message",error.message||t("qrFailed"),true);
+  if(progress) progress.classList.add("hidden");
+ } finally { button.disabled=false; const span=button.querySelector("span"); if(span) span.textContent=t("generateButton"); else button.textContent=t("generateButton"); }
+}
+
+function buildSecureQRUrl(id) { const u=new URL(window.location.pathname,window.location.origin); u.searchParams.set("qr",id); return u.href; }
+
+async function shareSecureQR(id=currentQR, fileName="Secure-QR.png") {
+ if(!id) return showMessage("message",t("generateFirst"),true);
+ const link=buildSecureQRUrl(id);
+ try {
+  const canvas=document.querySelector("#qrcode canvas");
+  if(id===currentQR && canvas && navigator.share && navigator.canShare) {
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+   if(blob) { const file=new File([blob],fileName,{type:"image/png"}); if(navigator.canShare({files:[file]})) { await navigator.share({title:"Secure QR",text:"Open this Secure QR link and enter the password separately.",files:[file]}); return; } }
+  }
+  if(navigator.share) { await navigator.share({title:"Secure QR",text:"Secure QR link:",url:link}); return; }
+  if(navigator.clipboard?.writeText) { await navigator.clipboard.writeText(link); showMessage("message", "Secure QR link copied. Share the password separately through a trusted channel."); return; }
+  window.prompt("Copy this Secure QR link:",link);
+ } catch(error) { if(error.name!=="AbortError") { console.error(error); showMessage("message","Unable to open sharing on this device.",true); } }
+}
+
+function downloadQR() {
+ const canvas=document.querySelector("#qrcode canvas"), img=document.querySelector("#qrcode img");
+ let url=canvas?canvas.toDataURL("image/png"):img?.src;
+ if(!url) return showMessage("message",t("generateFirst"),true);
+ const a=document.createElement("a"); a.download="Secure-QR.png"; a.href=url; a.click();
+}
+
+function loadHistory() {
+ const items=getHistory(), list=el("historyList"); if(!list) return;
+ const search=(el("historySearch")?.value||"").trim().toLocaleLowerCase();
+ list.replaceChildren();
+ if(el("totalQRCount")) el("totalQRCount").textContent=items.length;
+ if(el("historyCount")) el("historyCount").textContent=items.length;
+ const filtered=items.filter(item=>(item.file_name||item.content_type||"").toLocaleLowerCase().includes(search));
+ if(!filtered.length) { const p=document.createElement("p"); p.className="muted"; p.textContent=items.length?t("noSearchResults"):t("noHistoryText"); list.appendChild(p); return; }
+ for(const item of filtered) {
+  const row=document.createElement("article"); row.className="history-item";
+  const info=document.createElement("div"); info.className="history-item-info";
+  const title=document.createElement("h3"); title.textContent=item.file_name||item.content_type||"Secure QR";
+  const date=document.createElement("p"); date.className="muted"; date.textContent=item.created_at?new Date(item.created_at).toLocaleString(currentLanguage):"";
+  info.append(title,date);
+  const actions=document.createElement("div"); actions.className="history-actions";
+  const open=document.createElement("button"); open.textContent=t("openQR"); open.addEventListener("click",()=>{window.location.href=buildSecureQRUrl(item.id);});
+  const share=document.createElement("button"); share.className="quiet-action"; share.textContent=t("share"); share.addEventListener("click",()=>shareSecureQR(item.id));
+  const rename=document.createElement("button"); rename.className="quiet-action"; rename.textContent=t("rename"); rename.addEventListener("click",()=>renameHistoryItem(item.id));
+  const del=document.createElement("button"); del.className="danger-action"; del.textContent=t("delete"); del.addEventListener("click",()=>deleteHistoryItem(item.id));
+  actions.append(open,share,rename,del); row.append(info,actions); list.appendChild(row);
+ }
+}
+
+function renameHistoryItem(id) {
+ const items=getHistory(), item=items.find(x=>x.id===id); if(!item) return;
+ const next=window.prompt(t("rename"),item.file_name||item.content_type||"");
+ if(next===null) return; const name=next.trim(); if(!name) return;
+ item.file_name=name; localStorage.setItem(historyStorageKey(),JSON.stringify(items)); loadHistory(); showMessage("message",t("renamed"));
+}
+
+async function deleteHistoryItem(id) {
+ if(!currentUser?.id) return showMessage("message",t("deleteFailed"),true);
+ if(!(await showDeleteConfirmation())) return;
+ try {
+  const {data:row,error:readError}=await db.from("secure_qr").select("id,owner_id,storage_path").eq("id",id).eq("owner_id",currentUser.id).maybeSingle();
+  if(readError) throw readError; if(!row || row.owner_id!==currentUser.id) throw new Error(t("deleteFailed"));
+  const {data:deleted,error:deleteError}=await db.from("secure_qr").delete().eq("id",id).eq("owner_id",currentUser.id).select("id");
+  if(deleteError) throw deleteError; if(!deleted?.length) throw new Error(t("deleteFailed"));
+  const {error:storageError}=await db.storage.from("encrypted-files").remove([row.storage_path]);
+  const next=getHistory().filter(x=>x.id!==id); localStorage.setItem(historyStorageKey(),JSON.stringify(next));
+  loadHistory(); showMessage("message",storageError?"QR record deleted; encrypted file cleanup needs Storage delete permission.":t("deleted"),!!storageError);
+ } catch(error) { console.error("History delete failed:",error); showMessage("message",error.message||t("deleteFailed"),true); }
+}
+
+function updateProfileView(user=currentUser) {
+ if(!user) return;
+ const meta=user.user_metadata||{}; const name=meta.full_name||meta.name||user.email?.split("@")[0]||t("profileUnknown");
+ if(el("profileName")) el("profileName").textContent=name;
+ if(el("profileEmail")) el("profileEmail").textContent=user.email||t("profileUnknown");
+ if(el("profileAvatar")) el("profileAvatar").textContent=(name.trim()[0]||"P").toUpperCase();
+ if(el("profileProvider")) { const provider=user.app_metadata?.provider||"email"; el("profileProvider").textContent=provider==="google"?t("googleProvider"):t("emailProvider"); }
+}
+
+// Re-apply language to the added controls and refresh account details.
+const _changeLanguageOriginal=changeLanguage;
+changeLanguage=function() { _changeLanguageOriginal(); if(el("shareBtn")) el("shareBtn").textContent=t("shareQR"); updateProfileView(); loadHistory(); };
+
+const _showWorkspaceOriginal=showWorkspace;
+showWorkspace=function(user) { _showWorkspaceOriginal(user); updateProfileView(user); };
+
+const _showPageOriginal=showPage;
+showPage=function(page,updateAddress=true) { _showPageOriginal(page,updateAddress); if(page==="profile") updateProfileView(); };
+
+// New controls
+el("shareBtn")?.addEventListener("click",()=>shareSecureQR(currentQR));
+el("historySearch")?.addEventListener("input",loadHistory);
+el("profileLogoutBtn")?.addEventListener("click",signOutUser);
+
+
+try { changeLanguage(); } catch (languageError) { console.warn("Added UI translation refresh:", languageError); }
+
+function showDeleteConfirmation() {
+ const modal=el("confirmModal"); if(!modal) return Promise.resolve(window.confirm(t("confirmDelete")));
+ return new Promise(resolve=>{
+  const cancel=el("confirmCancelBtn"), yes=el("confirmDeleteBtn");
+  const finish=value=>{ modal.classList.add("hidden"); cancel.removeEventListener("click",onCancel); yes.removeEventListener("click",onYes); resolve(value); };
+  const onCancel=()=>finish(false), onYes=()=>finish(true);
+  cancel.addEventListener("click",onCancel,{once:true}); yes.addEventListener("click",onYes,{once:true});
+  modal.classList.remove("hidden"); yes.focus();
+ });
+}
+try { changeLanguage(); } catch (languageError) { console.warn("Modal translation refresh:",languageError); }
