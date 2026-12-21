@@ -1998,62 +1998,127 @@ async function createStyledQRBlob(id) {
     });
 }
 
-async function shareSecureQR(id = currentQR) {
-    if (!id) {
-        return showMessage("message", t("generateFirst"), true);
+
+shareButton.addEventListener("click", async () => {
+  try {
+    const qrCanvas = qrHolder.querySelector("canvas");
+
+    if (!qrCanvas) {
+      showStatus("generateStatus", "QR image is not ready.");
+      return;
     }
 
-    try {
-        const blob = await createStyledQRBlob(id);
+    // Create premium share card
+    const card = document.createElement("canvas");
+    card.width = 1080;
+    card.height = 1350;
 
-        const file = new File(
-            [blob],
-            "Secure-QR-Premium.png",
-            { type: "image/png" }
-        );
+    const ctx = card.getContext("2d");
 
-        // Share the designed PNG
-        if (
-            navigator.share &&
-            navigator.canShare &&
-            navigator.canShare({ files: [file] })
-        ) {
-            await navigator.share({
-                title: "Secure QR",
-                text: "Scan this QR and enter the password separately.",
-                files: [file]
-            });
+    // Background
+    const bg = ctx.createLinearGradient(0, 0, 1080, 1350);
+    bg.addColorStop(0, "#101a3a");
+    bg.addColorStop(1, "#35165c");
 
-            return;
-        }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1080, 1350);
 
-        // Fallback: download the designed PNG
-        const imageURL = URL.createObjectURL(blob);
-        const anchor = document.createElement("a");
+    // Card border
+    ctx.strokeStyle = "#758cff";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(35, 35, 1010, 1280);
 
-        anchor.href = imageURL;
-        anchor.download = "Secure-QR-Premium.png";
-        anchor.click();
+    // Header
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 65px Arial";
+    ctx.fillText("SECURE QR", 540, 150);
 
-        setTimeout(() => URL.revokeObjectURL(imageURL), 1000);
+    ctx.fillStyle = "#9ebaff";
+    ctx.font = "30px Arial";
+    ctx.fillText("GENERATOR", 540, 205);
 
-        showMessage(
-            "message",
-            "Premium QR image downloaded. You can share it now."
-        );
+    // QR white background
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(240, 285, 600, 600);
 
-    } catch (error) {
-        if (error.name === "AbortError") return;
+    ctx.drawImage(qrCanvas, 275, 320, 530, 530);
 
-        console.error("QR sharing failed:", error);
+    // QR name
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 42px Arial";
+    ctx.fillText(qrName || "My Secure QR", 540, 980);
 
-        showMessage(
-            "message",
-            "Unable to create or share the QR image.",
-            true
-        );
+    // Security badge
+    ctx.fillStyle = "#65e6bd";
+    ctx.font = "bold 30px Arial";
+    ctx.fillText("🔒 PASSWORD PROTECTED", 540, 1060);
+
+    // Website
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "28px Arial";
+    ctx.fillText("Visit Our Website", 540, 1150);
+
+    ctx.fillStyle = "#a9c4ff";
+    ctx.font = "27px Arial";
+    ctx.fillText(
+      "embedded-qr-generator.vercel.app",
+      540,
+      1205
+    );
+
+    // Footer
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "24px Arial";
+    ctx.fillText("Secure • Private • Encrypted", 540, 1270);
+
+    // Convert card to image
+    const blob = await new Promise(resolve =>
+      card.toBlob(resolve, "image/png")
+    );
+
+    if (!blob) throw new Error("Card creation failed.");
+
+    const file = new File(
+      [blob],
+      "SecureQR-Share.png",
+      { type: "image/png" }
+    );
+
+    // Share card image and QR link
+    if (
+      navigator.share &&
+      navigator.canShare &&
+      navigator.canShare({ files: [file] })
+    ) {
+      await navigator.share({
+        title: "Secure QR Generator",
+        text: `Scan or open your secure QR link:\n${qrLink}`,
+        files: [file]
+      });
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "SecureQR-Share.png";
+      a.click();
+
+      await navigator.clipboard.writeText(qrLink);
+
+      showStatus(
+        "generateStatus",
+        "Share card downloaded and QR link copied!",
+        true
+      );
     }
-}
+
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      console.error(error);
+      showStatus("generateStatus", "Unable to create share card.");
+    }
+  }
+});
+
 
 
 function downloadQR() {
