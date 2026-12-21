@@ -1898,20 +1898,163 @@ async function generateQR() {
 
 function buildSecureQRUrl(id) { const u=new URL(window.location.pathname,window.location.origin); u.searchParams.set("qr",id); return u.href; }
 
-async function shareSecureQR(id=currentQR, fileName="Secure-QR.png") {
- if(!id) return showMessage("message",t("generateFirst"),true);
- const link=buildSecureQRUrl(id);
- try {
-  const canvas=document.querySelector("#qrcode canvas");
-  if(id===currentQR && canvas && navigator.share && navigator.canShare) {
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
-   if(blob) { const file=new File([blob],fileName,{type:"image/png"}); if(navigator.canShare({files:[file]})) { await navigator.share({title:"Secure QR",text:"Open this Secure QR link and enter the password separately.",files:[file]}); return; } }
-  }
-  if(navigator.share) { await navigator.share({title:"Secure QR",text:"Secure QR link:",url:link}); return; }
-  if(navigator.clipboard?.writeText) { await navigator.clipboard.writeText(link); showMessage("message", "Secure QR link copied. Share the password separately through a trusted channel."); return; }
-  window.prompt("Copy this Secure QR link:",link);
- } catch(error) { if(error.name!=="AbortError") { console.error(error); showMessage("message","Unable to open sharing on this device.",true); } }
+
+async function createStyledQRBlob(id) {
+    const link = buildSecureQRUrl(id);
+
+    // Generate a temporary QR for this exact history item
+    const temp = document.createElement("div");
+
+    new QRCode(temp, {
+        text: link,
+        width: 600,
+        height: 600,
+        correctLevel: QRCode.CorrectLevel.H
+    });
+
+    let qrSource = temp.querySelector("canvas");
+
+    if (!qrSource) {
+        const img = temp.querySelector("img");
+        if (!img) throw new Error("QR generation failed.");
+
+        await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = reject;
+        });
+
+        qrSource = img;
+    }
+
+    // Premium share card
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1350;
+
+    const ctx = canvas.getContext("2d");
+
+    // Background gradient
+    const gradient = ctx.createLinearGradient(0, 0, 1080, 1350);
+    gradient.addColorStop(0, "#101426");
+    gradient.addColorStop(0.5, "#29205b");
+    gradient.addColorStop(1, "#11152c");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 1080, 1350);
+
+    // Decorative glow circles
+    ctx.globalAlpha = 0.15;
+    ctx.fillStyle = "#a78bfa";
+    ctx.beginPath();
+    ctx.arc(100, 150, 230, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#6366f1";
+    ctx.beginPath();
+    ctx.arc(1000, 1150, 260, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Branding
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 58px Arial";
+    ctx.fillText("SECURE QR", 540, 150);
+
+    ctx.fillStyle = "#b9b8d8";
+    ctx.font = "25px Arial";
+    ctx.fillText("PRIVATE • ENCRYPTED • PROTECTED", 540, 200);
+
+    // Main card
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.roundRect(170, 275, 740, 760, 45);
+    ctx.fill();
+
+    // QR code with white quiet zone
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(qrSource, 240, 345, 600, 600);
+
+    // Heading
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 48px Arial";
+    ctx.fillText("SCAN TO UNLOCK", 540, 1130);
+
+    ctx.fillStyle = "#c4c5e5";
+    ctx.font = "28px Arial";
+    ctx.fillText("Enter the password to access content", 540, 1185);
+
+    // Footer
+    ctx.fillStyle = "#a5a6c5";
+    ctx.font = "22px Arial";
+    ctx.fillText("Your content. Your privacy.", 540, 1270);
+
+    return new Promise((resolve, reject) => {
+        canvas.toBlob(blob => {
+            if (blob) resolve(blob);
+            else reject(new Error("Unable to create QR image."));
+        }, "image/png");
+    });
 }
+
+async function shareSecureQR(id = currentQR) {
+    if (!id) {
+        return showMessage("message", t("generateFirst"), true);
+    }
+
+    try {
+        const blob = await createStyledQRBlob(id);
+
+        const file = new File(
+            [blob],
+            "Secure-QR-Premium.png",
+            { type: "image/png" }
+        );
+
+        // Share the designed PNG
+        if (
+            navigator.share &&
+            navigator.canShare &&
+            navigator.canShare({ files: [file] })
+        ) {
+            await navigator.share({
+                title: "Secure QR",
+                text: "Scan this QR and enter the password separately.",
+                files: [file]
+            });
+
+            return;
+        }
+
+        // Fallback: download the designed PNG
+        const imageURL = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+
+        anchor.href = imageURL;
+        anchor.download = "Secure-QR-Premium.png";
+        anchor.click();
+
+        setTimeout(() => URL.revokeObjectURL(imageURL), 1000);
+
+        showMessage(
+            "message",
+            "Premium QR image downloaded. You can share it now."
+        );
+
+    } catch (error) {
+        if (error.name === "AbortError") return;
+
+        console.error("QR sharing failed:", error);
+
+        showMessage(
+            "message",
+            "Unable to create or share the QR image.",
+            true
+        );
+    }
+}
+
 
 function downloadQR() {
  const canvas=document.querySelector("#qrcode canvas"), img=document.querySelector("#qrcode img");
