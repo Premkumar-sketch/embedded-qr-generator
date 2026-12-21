@@ -5,8 +5,9 @@
 ========================================= */
 
 // SUPABASE CONFIG
-const SUPABASE_URL = "https://okbriydpndiwlkjacyps.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Hm8dDWFSl1Wd-A9W-umYAQ_RGd3SOSz";
+const SUPABASE_URL = "https://smqfrlzbxkstcpdednxl.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_R6xAmlFG1qUId1f4cOqJVw_BUsduzBk";
 
 const db = window.supabase.createClient(
     SUPABASE_URL,
