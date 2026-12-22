@@ -1021,118 +1021,15 @@ function downloadQR() {
 // =========================================
 // DECRYPT SECURE QR
 // =========================================
+
 async function decryptQR() {
     const id = new URLSearchParams(window.location.search).get("qr");
     const password = el("decryptPassword").value;
     const button = el("decryptBtn");
 
-    let stage = "Checking QR";
-
     if (!id) {
-        return showMessage("decryptMessage", "Invalid QR link.", true);
+        return showMessage("decryptMessage", t("invalidLink"), true);
     }
-
-    if (!password) {
-        return showMessage("decryptMessage", "Enter your password.", true);
-    }
-
-    try {
-        button.disabled = true;
-        button.textContent = "Unlocking...";
-
-        stage = "Anonymous sign-in";
-        await ensureAnonymousSession();
-
-        stage = "Reading QR database record";
-
-        const { data: record, error } = await db
-            .from("secure_qr")
-            .select("id,storage_path,salt,iv,content_type,file_name,mime_type")
-            .eq("id", id)
-            .maybeSingle();
-
-        if (error) throw error;
-
-        if (!record) {
-            throw new Error("QR_RECORD_NOT_FOUND");
-        }
-
-        stage = "Downloading encrypted file";
-
-        const { data: encryptedFile, error: downloadError } = await db
-            .storage
-            .from("encrypted-files")
-            .download(record.storage_path);
-
-        if (downloadError) throw downloadError;
-        if (!encryptedFile) throw new Error("Encrypted file is empty.");
-
-        const encryptedData = await encryptedFile.arrayBuffer();
-
-        stage = "Decrypting password";
-
-        const key = await deriveKey(
-            password,
-            fromBase64(record.salt)
-        );
-
-        let decrypted;
-
-        try {
-            decrypted = await crypto.subtle.decrypt(
-                {
-                    name: "AES-GCM",
-                    iv: fromBase64(record.iv)
-                },
-                key,
-                encryptedData
-            );
-        } catch (error) {
-            if (error.name === "OperationError") {
-                throw new Error("PASSWORD_OR_DATA_ERROR");
-            }
-            throw error;
-        }
-
-        stage = "Displaying content";
-
-        const blob = new Blob([decrypted], {
-            type: record.mime_type || "application/octet-stream"
-        });
-
-        displayDecryptedContent(blob, record);
-
-        showMessage(
-            "decryptMessage",
-            "Content unlocked successfully!"
-        );
-
-        el("decryptPassword").value = "";
-
-    } catch (error) {
-        console.error("QR unlock failed at:", stage, error);
-
-        el("decryptedResult").innerHTML = "";
-
-        let message;
-
-        if (error.message === "PASSWORD_OR_DATA_ERROR") {
-            message = "Wrong password or encrypted data is invalid.";
-        } else if (error.message === "QR_RECORD_NOT_FOUND") {
-            message = "QR record not found. Check the QR ID.";
-        } else {
-            message = stage + " failed: " +
-                (error.message || "Unknown error");
-        }
-
-        showMessage("decryptMessage", message, true);
-
-    } finally {
-        button.disabled = false;
-        button.textContent = t("unlockButton");
-    }
-}
-
 
     if (!password) {
         return showMessage(
@@ -1140,7 +1037,7 @@ async function decryptQR() {
             t("enterYourPassword"),
             true
         );
-    
+    }
 
     try {
         button.disabled = true;
