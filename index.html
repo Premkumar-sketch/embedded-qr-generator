@@ -33,7 +33,43 @@
             <label for="authPassword">Password</label>
             <input id="authPassword" type="password" autocomplete="current-password" required minlength="6" placeholder="Enter your password">
             <button type="submit" class="primary-btn" id="authSubmitBtn">Sign in</button>
+            <p class="auth-switch">
+    <button
+        type="button"
+        id="forgotPasswordBtn"
+        class="text-btn"
+    >
+        Forgot password?
+    </button>
+</p>
         </form>
+        <form id="passwordRecoveryForm" class="hidden">
+    <h2>Set New Password</h2>
+
+    <label for="newPassword">New Password</label>
+    <input
+        type="password"
+        id="newPassword"
+        minlength="6"
+        autocomplete="new-password"
+        required
+    >
+
+    <label for="confirmNewPassword">Confirm New Password</label>
+    <input
+        type="password"
+        id="confirmNewPassword"
+        minlength="6"
+        autocomplete="new-password"
+        required
+    >
+
+    <button type="submit" class="primary-btn">
+        Update Password
+    </button>
+
+    <p id="passwordRecoveryMessage" class="status-message"></p>
+</form>
         <p id="authMessage" class="status-message" role="status" aria-live="polite"></p>
         <p class="auth-switch"><span id="authSwitchText">New to Secure QR?</span>
             <button type="button" id="authModeBtn">Create account</button>
