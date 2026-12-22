@@ -1553,22 +1553,70 @@ function changeTheme() {
 
 function setAuthMode(mode) {
     authMode = mode;
+
     const signup = mode === "signup";
     const words = authTranslations[currentLanguage] || authTranslations.en;
-    if (el("authTitle")) el("authTitle").textContent = signup ? words.titleSignup : words.titleLogin;
-    if (el("authSubtitle")) el("authSubtitle").textContent = signup ? words.subtitleSignup : words.subtitleLogin;
-    if (el("authSubmitBtn")) el("authSubmitBtn").textContent = signup ? words.createAccount : words.signIn;
-    if (el("authSwitchText")) el("authSwitchText").textContent = signup ? words.existingUser : words.newUser;
-    if (el("authModeBtn")) el("authModeBtn").textContent = signup ? words.signIn : words.createAccount;
-    if (el("authNameWrap")) el("authNameWrap").classList.toggle("hidden", !signup);
+
+    if (el("authTitle")) {
+        el("authTitle").textContent = signup
+            ? words.titleSignup
+            : words.titleLogin;
+    }
+
+    if (el("authSubtitle")) {
+        el("authSubtitle").textContent = signup
+            ? words.subtitleSignup
+            : words.subtitleLogin;
+    }
+
+    if (el("authSubmitBtn")) {
+        el("authSubmitBtn").textContent = signup
+            ? words.createAccount
+            : words.signIn;
+    }
+
+    if (el("authSwitchText")) {
+        el("authSwitchText").textContent = signup
+            ? words.existingUser
+            : words.newUser;
+    }
+
+    if (el("authModeBtn")) {
+        el("authModeBtn").textContent = signup
+            ? words.signIn
+            : words.createAccount;
+    }
+
+    if (el("authNameWrap")) {
+        el("authNameWrap").classList.toggle("hidden", !signup);
+    }
+
     if (el("authName")) {
-        el("authName").classList.toggle("hidden", !signup && el("authNameWrap") === el("authName"));
         el("authName").required = signup;
     }
+
     const nameLabel = document.querySelector('label[for="authName"]');
-    if (nameLabel) nameLabel.classList.toggle("hidden", !signup);
-    if (el("authPassword")) el("authPassword").autocomplete = signup ? "new-password" : "current-password";
-    document.querySelectorAll("#loginTab, #signupTab").forEach(tab => tab.classList.toggle("active", tab.id === (signup ? "signupTab" : "loginTab")));
+    if (nameLabel) {
+        nameLabel.classList.toggle("hidden", !signup);
+    }
+
+    if (el("authPassword")) {
+        el("authPassword").autocomplete = signup
+            ? "new-password"
+            : "current-password";
+    }
+
+    if (el("forgotPasswordBtn")) {
+        el("forgotPasswordBtn").classList.toggle("hidden", signup);
+    }
+
+    document.querySelectorAll("#loginTab, #signupTab").forEach(tab => {
+        tab.classList.toggle(
+            "active",
+            tab.id === (signup ? "signupTab" : "loginTab")
+        );
+    });
+
     showMessage("authMessage", "");
 }
 
@@ -1688,45 +1736,24 @@ async function signOutUser() {
     }
 }
 
-async function initializeAuthentication() {
-    if (recipientMode) {
-        // A QR recipient must be able to unlock shared content without an account.
-        document.body.classList.add("recipient-mode");
-        el("authScreen")?.classList.add("hidden");
-        if (el("appShell")) {
-        el("appShell").style.display = "";
-        el("appShell").classList.remove("hidden");
-    }
-        currentUser = null;
+db.auth.onAuthStateChange((event, session) => {
+    if (recipientMode) return;
+
+    if (event === "PASSWORD_RECOVERY") {
+        currentUser = session?.user || null;
+        showPasswordRecoveryForm();
         return;
     }
 
-    setAuthMode("login");
-    showAuthScreen();
+    const sessionUser = session?.user;
 
-    const { data, error } = await db.auth.getSession();
-    if (error) throw error;
-
-    const user = data.session?.user;
-    if (user && !user.is_anonymous) {
-        showWorkspace(user);
+    if (sessionUser && !sessionUser.is_anonymous) {
+        showWorkspace(sessionUser);
     } else {
-        // Clear a legacy anonymous session: it does not satisfy mandatory login.
-        if (user?.is_anonymous) await db.auth.signOut();
+        currentUser = null;
         showAuthScreen();
     }
-
-    db.auth.onAuthStateChange((_event, session) => {
-        if (recipientMode) return;
-        const sessionUser = session?.user;
-        if (sessionUser && !sessionUser.is_anonymous) {
-            showWorkspace(sessionUser);
-        } else {
-            currentUser = null;
-            showAuthScreen();
-        }
-    });
-}
+});
 
 // =========================================
 // EVENTS
@@ -1784,7 +1811,60 @@ el("logoutBtn")?.addEventListener("click", signOutUser);
 // =========================================
 // INITIALIZATION
 // =========================================
+async function initializeAuthentication() {
 
+    if (recipientMode) {
+        document.body.classList.add("recipient-mode");
+        el("authScreen")?.classList.add("hidden");
+
+        if (el("appShell")) {
+            el("appShell").style.display = "";
+            el("appShell").classList.remove("hidden");
+        }
+
+        currentUser = null;
+        return;
+    }
+
+    setAuthMode("login");
+    showAuthScreen();
+
+    const { data, error } = await db.auth.getSession();
+
+    if (error) throw error;
+
+    const user = data.session?.user;
+
+    if (user && !user.is_anonymous) {
+        showWorkspace(user);
+    } else {
+        if (user?.is_anonymous) {
+            await db.auth.signOut();
+        }
+
+        showAuthScreen();
+    }
+
+    db.auth.onAuthStateChange((event, session) => {
+
+        if (recipientMode) return;
+
+        if (event === "PASSWORD_RECOVERY") {
+            currentUser = session?.user || null;
+            showPasswordRecoveryForm();
+            return;
+        }
+
+        const sessionUser = session?.user;
+
+        if (sessionUser && !sessionUser.is_anonymous) {
+            showWorkspace(sessionUser);
+        } else {
+            currentUser = null;
+            showAuthScreen();
+        }
+    });
+}
 async function initializeApp() {
     const savedLanguage =
         localStorage.getItem("secureQRLanguage") || "en";
@@ -1999,7 +2079,9 @@ async function createStyledQRBlob(id) {
 }
 
 
-shareButton.addEventListener("click", async () => {
+el("shareBtn")?.addEventListener("click", () => {
+    shareSecureQR(currentQR);
+});("click", async () => {
   try {
     const qrCanvas = qrHolder.querySelector("canvas");
 
@@ -2210,3 +2292,274 @@ function showDeleteConfirmation() {
  });
 }
 try { changeLanguage(); } catch (languageError) { console.warn("Modal translation refresh:",languageError); }
+// =====================================
+// SECURE QR - ADMIN LOGIN ACCESS
+// =====================================
+
+let isCurrentUserAdmin = false;
+
+pageTitles.adminPanel = "adminTitle";
+
+translations.en.adminTitle = "Admin Dashboard";
+translations.ta.adminTitle = "நிர்வாகக் கட்டுப்பாட்டு பலகை";
+translations.te.adminTitle = "అడ్మిన్ డాష్‌బోర్డ్";
+translations.hi.adminTitle = "एडमिन डैशबोर्ड";
+
+// Verify Admin role from Supabase
+async function verifyAdminRole(user) {
+    if (!user?.id || user.is_anonymous) return false;
+
+    const { data, error } = await db
+        .from("app_admins")
+        .select("user_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+    if (error) {
+        console.error("Admin verification error:", error);
+        return false;
+    }
+
+    return data?.user_id === user.id;
+}
+
+// Create Admin page and navigation
+function createAdminDashboard() {
+    const navs = document.querySelectorAll(".sidebar nav");
+    const accountNav = navs[navs.length - 1];
+    const main = document.querySelector(".main-content");
+
+    if (!document.getElementById("adminNavLink") && accountNav) {
+        const link = document.createElement("a");
+
+        link.id = "adminNavLink";
+        link.href = "#adminPanel";
+        link.dataset.page = "adminPanel";
+        link.textContent = "🛡 Admin Dashboard";
+
+        accountNav.appendChild(link);
+    }
+
+    if (!document.getElementById("adminPanel") && main) {
+        const panel = document.createElement("section");
+
+        panel.id = "adminPanel";
+        panel.className = "page-view panel";
+
+        panel.innerHTML = `
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">ADMINISTRATOR</span>
+                    <h2>Admin Dashboard</h2>
+                    <p class="muted">
+                        Welcome to Secure QR Admin.
+                    </p>
+                </div>
+            </div>
+
+            <div class="settings-row">
+                <div>
+                    <h3>Admin Account</h3>
+                    <p id="adminEmail" class="muted"></p>
+                </div>
+                <strong>ADMIN</strong>
+            </div>
+
+            <p class="muted">
+                Administrator access verified successfully.
+            </p>
+        `;
+
+        const footer = main.querySelector("footer");
+
+        if (footer) {
+            main.insertBefore(panel, footer);
+        } else {
+            main.appendChild(panel);
+        }
+    }
+}
+
+// Remove Admin access
+function removeAdminDashboard() {
+    document.getElementById("adminNavLink")?.remove();
+    document.getElementById("adminPanel")?.remove();
+}
+
+// Protect Admin page navigation
+const normalShowPage = showPage;
+
+showPage = function(page, updateAddress = true) {
+    if (page === "adminPanel" && !isCurrentUserAdmin) {
+        console.warn("Admin access denied");
+        return normalShowPage("dashboard", false);
+    }
+
+    return normalShowPage(page, updateAddress);
+};
+
+// Check Admin role after login
+const normalShowWorkspace = showWorkspace;
+
+showWorkspace = async function(user) {
+    const isAdmin = await verifyAdminRole(user);
+
+    currentUser = user;
+    isCurrentUserAdmin = isAdmin;
+
+    if (isAdmin) {
+        createAdminDashboard();
+    } else {
+        removeAdminDashboard();
+    }
+
+    normalShowWorkspace(user);
+
+    if (isAdmin) {
+        const email = document.getElementById("adminEmail");
+
+        if (email) {
+            email.textContent = user.email || "Admin account";
+        }
+
+        showPage("adminPanel");
+    }
+};
+
+// Clear Admin access after logout
+const normalShowAuthScreen = showAuthScreen;
+
+showAuthScreen = function() {
+    isCurrentUserAdmin = false;
+    removeAdminDashboard();
+
+    return normalShowAuthScreen();
+};
+// =====================================
+// FORGOT PASSWORD
+// =====================================
+
+async function sendPasswordResetEmail() {
+    const email = el("authEmail")?.value.trim();
+
+    if (!email) {
+        showMessage(
+            "authMessage",
+            "Enter your registered email address first.",
+            true
+        );
+        return;
+    }
+
+    const button = el("forgotPasswordBtn");
+    button.disabled = true;
+
+    try {
+        const { error } = await db.auth.resetPasswordForEmail(email, {
+            redirectTo: window.location.origin + window.location.pathname
+        });
+
+        if (error) throw error;
+
+        showMessage(
+            "authMessage",
+            "If this email is registered, a password reset link has been sent. Check your inbox and spam folder."
+        );
+
+    } catch (error) {
+        console.error("Password reset error:", error);
+        showMessage("authMessage", error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+function showPasswordRecoveryForm() {
+    showAuthScreen();
+
+    [
+        el("googleLoginBtn"),
+        document.querySelector(".auth-divider"),
+        el("authForm"),
+        el("authMessage"),
+        document.querySelector(".auth-switch"),
+        document.querySelector(".auth-footnote")
+    ].forEach(element => element?.classList.add("hidden"));
+
+    el("authTitle").textContent = "Set New Password";
+    el("authSubtitle").textContent =
+        "Enter and confirm your new password.";
+
+    el("passwordRecoveryForm")?.classList.remove("hidden");
+}
+
+async function handlePasswordRecoverySubmit(event) {
+    event.preventDefault();
+
+    const password = el("newPassword").value;
+    const confirm = el("confirmNewPassword").value;
+
+    if (password.length < 6) {
+        showMessage(
+            "passwordRecoveryMessage",
+            "Password must contain at least 6 characters.",
+            true
+        );
+        return;
+    }
+
+    if (password !== confirm) {
+        showMessage(
+            "passwordRecoveryMessage",
+            "Passwords do not match.",
+            true
+        );
+        return;
+    }
+
+    const button = el("passwordRecoveryForm")
+        ?.querySelector('button[type="submit"]');
+
+    if (button) button.disabled = true;
+
+    try {
+        const { data, error } = await db.auth.updateUser({
+            password: password
+        });
+
+        if (error) throw error;
+
+        showMessage(
+            "passwordRecoveryMessage",
+            "Password updated successfully!"
+        );
+
+        el("newPassword").value = "";
+        el("confirmNewPassword").value = "";
+
+        if (data.user) {
+            await showWorkspace(data.user);
+        }
+
+    } catch (error) {
+        console.error("Password update error:", error);
+
+        showMessage(
+            "passwordRecoveryMessage",
+            error.message || "Unable to update password.",
+            true
+        );
+    } finally {
+        if (button) button.disabled = false;
+    }
+}
+
+el("forgotPasswordBtn")?.addEventListener(
+    "click",
+    sendPasswordResetEmail
+);
+
+el("passwordRecoveryForm")?.addEventListener(
+    "submit",
+    handlePasswordRecoverySubmit
+);
