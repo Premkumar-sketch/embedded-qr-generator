@@ -501,3 +501,82 @@ body.recipient-mode .main-content { margin: 0 auto; width: 100%; padding: 24px 1
     font-weight: 700;
     color: var(--text);
 }
+/* ADMIN DASHBOARD */
+
+.admin-panel {
+    width: 100%;
+}
+
+.admin-badge {
+    color: var(--success);
+    background: rgba(53,214,160,.1);
+    padding: 9px 14px;
+    border-radius: 30px;
+    font-size: 12px;
+}
+
+.admin-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 22px 0;
+}
+
+.admin-tabs button {
+    width: auto;
+    margin: 0;
+    padding: 10px 15px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--panel-soft);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.admin-tabs button.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
+
+.admin-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 14px;
+    margin: 18px 0;
+}
+
+.admin-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 17px;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 550px;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+}
+
+.admin-table th {
+    color: var(--secondary);
+}
+
+@media(max-width:650px) {
+    .admin-stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-tabs {
+        gap: 6px;
+    }
+}
