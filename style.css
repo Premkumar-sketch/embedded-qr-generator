@@ -161,8 +161,10 @@ textarea { min-height: 125px; resize: vertical; }
 .status-message.error { color: var(--danger); }
 footer { padding: 25px; text-align: center; color: var(--muted); font-size: 12px; }
 
-@media (max-width: 1050px) {
-    .content-grid { grid-template-columns: 1fr; }
+@media (max-width: 800px) {
+    .content-grid {
+        grid-template-columns: 1fr;
+    }
 }
 @media (max-width: 800px) {
     .sidebar {
@@ -382,4 +384,120 @@ body.recipient-mode .main-content { margin: 0 auto; width: 100%; padding: 24px 1
 #authForm #authSubmitBtn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+}
+/* PROFILE PAGE DESIGN */
+
+#profile {
+    max-width: 750px;
+    margin: 0 auto;
+}
+
+.profile-avatar-wrap {
+    position: relative;
+    width: 76px;
+    height: 76px;
+    flex: 0 0 76px;
+}
+
+.profile-avatar-wrap .profile-avatar {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+}
+
+.profile-avatar-image {
+    position: absolute;
+    inset: 0;
+    width: 76px;
+    height: 76px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 2px solid var(--primary);
+}
+
+#profileEditForm {
+    margin-top: 25px;
+    padding: 22px;
+    background: var(--panel-soft);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+#profileEditForm h3 {
+    margin-bottom: 18px;
+}
+
+#profileEditForm label {
+    display: block;
+    margin: 15px 0 7px;
+    font-weight: 600;
+}
+
+#profileEditForm input,
+#profileEditForm select {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#saveProfileBtn {
+    margin-top: 22px;
+}
+
+#profileStatus {
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 550px) {
+    .profile-card {
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .profile-avatar-wrap,
+    .profile-avatar-wrap .profile-avatar,
+    .profile-avatar-image {
+        width: 58px;
+        height: 58px;
+    }
+
+    .profile-avatar-wrap {
+        flex-basis: 58px;
+    }
+
+    #profileEditForm {
+        padding: 15px;
+    }
+}
+/* Dashboard Profile Header */
+
+.account-email {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+.account-profile-photo,
+.account-profile-fallback {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--primary);
+}
+
+.account-profile-fallback {
+    display: grid;
+    place-items: center;
+    background: var(--primary);
+    color: white;
+    font-weight: 800;
+}
+
+.account-greeting {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
 }
