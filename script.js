@@ -1829,11 +1829,53 @@ async function initializeAuthentication() {
     setAuthMode("login");
     showAuthScreen();
 
+    const hashParams = new URLSearchParams(
+        window.location.hash.replace(/^#/, "")
+    );
+
+    const queryParams = new URLSearchParams(
+        window.location.search
+    );
+
+    let recoveryMode =
+        hashParams.get("type") === "recovery" ||
+        queryParams.get("type") === "recovery";
+
+    // Listen BEFORE checking the session
+    db.auth.onAuthStateChange((event, session) => {
+
+        if (recipientMode) return;
+
+        if (event === "PASSWORD_RECOVERY") {
+            recoveryMode = true;
+            currentUser = session?.user || null;
+            showPasswordRecoveryForm();
+            return;
+        }
+
+        if (recoveryMode) return;
+
+        const user = session?.user;
+
+        if (user && !user.is_anonymous) {
+            showWorkspace(user);
+        } else {
+            currentUser = null;
+            showAuthScreen();
+        }
+    });
+
     const { data, error } = await db.auth.getSession();
 
     if (error) throw error;
 
     const user = data.session?.user;
+
+    if (recoveryMode && user && !user.is_anonymous) {
+        currentUser = user;
+        showPasswordRecoveryForm();
+        return;
+    }
 
     if (user && !user.is_anonymous) {
         showWorkspace(user);
@@ -1844,27 +1886,8 @@ async function initializeAuthentication() {
 
         showAuthScreen();
     }
-
-    db.auth.onAuthStateChange((event, session) => {
-
-        if (recipientMode) return;
-
-        if (event === "PASSWORD_RECOVERY") {
-            currentUser = session?.user || null;
-            showPasswordRecoveryForm();
-            return;
-        }
-
-        const sessionUser = session?.user;
-
-        if (sessionUser && !sessionUser.is_anonymous) {
-            showWorkspace(sessionUser);
-        } else {
-            currentUser = null;
-            showAuthScreen();
-        }
-    });
 }
+
 async function initializeApp() {
     const savedLanguage =
         localStorage.getItem("secureQRLanguage") || "en";
@@ -2477,89 +2500,78 @@ async function sendPasswordResetEmail() {
 function showPasswordRecoveryForm() {
     showAuthScreen();
 
-    [
-        el("googleLoginBtn"),
-        document.querySelector(".auth-divider"),
-        el("authForm"),
-        el("authMessage"),
-        document.querySelector(".auth-switch"),
-        document.querySelector(".auth-footnote")
-    ].forEach(element => element?.classList.add("hidden"));
-
-    el("authTitle").textContent = "Set New Password";
+    el("authTitle").textContent = "Reset Password";
     el("authSubtitle").textContent =
-        "Enter and confirm your new password.";
+        "Enter your new password below.";
+
+    el("googleLoginBtn")?.classList.add("hidden");
+    document.querySelector(".auth-divider")?.classList.add("hidden");
+    el("authForm")?.classList.add("hidden");
+    el("authMessage")?.classList.add("hidden");
+    el("authScreen").querySelectorAll(".auth-switch")
+        .forEach(item => item.classList.add("hidden"));
+    document.querySelector(".auth-footnote")?.classList.add("hidden");
 
     el("passwordRecoveryForm")?.classList.remove("hidden");
 }
-
 async function handlePasswordRecoverySubmit(event) {
     event.preventDefault();
 
-    const password = el("newPassword").value;
-    const confirm = el("confirmNewPassword").value;
+    const newPassword = document.getElementById("newPassword").value;
+    const confirmPassword = document.getElementById("confirmNewPassword").value;
+    const message = document.getElementById("passwordRecoveryMessage");
 
-    if (password.length < 6) {
-        showMessage(
-            "passwordRecoveryMessage",
-            "Password must contain at least 6 characters.",
-            true
-        );
+    if (newPassword.length < 6) {
+        message.textContent = "Password must contain at least 6 characters.";
         return;
     }
 
-    if (password !== confirm) {
-        showMessage(
-            "passwordRecoveryMessage",
-            "Passwords do not match.",
-            true
-        );
+    if (newPassword !== confirmPassword) {
+        message.textContent = "Passwords do not match.";
         return;
     }
-
-    const button = el("passwordRecoveryForm")
-        ?.querySelector('button[type="submit"]');
-
-    if (button) button.disabled = true;
 
     try {
         const { data, error } = await db.auth.updateUser({
-            password: password
+            password: newPassword
         });
 
         if (error) throw error;
 
-        showMessage(
-            "passwordRecoveryMessage",
-            "Password updated successfully!"
-        );
-
-        el("newPassword").value = "";
-        el("confirmNewPassword").value = "";
+        message.textContent = "Password updated successfully!";
+        document.getElementById("passwordRecoveryForm").reset();
 
         if (data.user) {
-            await showWorkspace(data.user);
+            showWorkspace(data.user);
         }
 
     } catch (error) {
         console.error("Password update error:", error);
-
-        showMessage(
-            "passwordRecoveryMessage",
-            error.message || "Unable to update password.",
-            true
-        );
-    } finally {
-        if (button) button.disabled = false;
+        message.textContent = error.message || "Unable to update password.";
     }
 }
-
-el("forgotPasswordBtn")?.addEventListener(
-    "click",
-    sendPasswordResetEmail
-);
-
 el("passwordRecoveryForm")?.addEventListener(
     "submit",
+    
     handlePasswordRecoverySubmit
 );
+// Show / Hide QR unlock password
+// =====================================
+// PASSWORD SHOW / HIDE - ALL THREE
+// =====================================
+
+document.addEventListener("click", function(event) {
+    const button = event.target.closest(".password-toggle");
+
+    if (!button) return;
+
+    const wrapper = button.closest(".password-wrapper");
+    const input = wrapper?.querySelector("input");
+
+    if (!input) return;
+
+    const showPassword = input.type === "password";
+
+    input.type = showPassword ? "text" : "password";
+    button.textContent = showPassword ? "Hide" : "Show";
+});
