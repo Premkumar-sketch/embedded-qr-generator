@@ -889,7 +889,7 @@ async function generateQR() {
         }
 
         button.disabled = true;
-        button.textContent = t("uploading");
+        button.textContent = getPasswordToggleLabel(input.type === "text");
 
         const { data: userData, error: userError } = await db.auth.getUser();
         if (userError || !userData.user || userData.user.is_anonymous) {
@@ -2700,7 +2700,8 @@ if (accountArea) {
 
     const greeting = document.createElement("span");
     greeting.className = "account-greeting";
-    greeting.textContent = `Hey, ${name}`;
+    greeting.dataset.name = name;
+greeting.textContent = getLocalizedGreeting(name);
 
     accountArea.replaceChildren(
         photoURL ? avatar : fallback,
@@ -2903,3 +2904,59 @@ showWorkspace = function (user) {
 };
 
 console.log("Secure QR Profile System Loaded");
+function getLocalizedGreeting(name) {
+    const lang =
+        document.getElementById("languageSelect")?.value || "en";
+
+    const greetings = {
+        en: "Hey",
+        ta: "வணக்கம்",
+        te: "హాయ్",
+        hi: "नमस्ते"
+    };
+
+    return `${greetings[lang] || greetings.en}, ${name}`;
+}
+
+document.getElementById("languageSelect")
+    ?.addEventListener("change", function () {
+
+        const greeting = document.querySelector(".account-greeting");
+        if (!greeting) return;
+
+        const name = greeting.dataset.name;
+        if (!name) return;
+
+        greeting.textContent = getLocalizedGreeting(name);
+    });
+    // Password Show / Hide translations
+function getPasswordToggleLabel(isVisible) {
+    const lang = document.getElementById("languageSelect")?.value || "en";
+
+    const labels = {
+        en: { show: "Show", hide: "Hide" },
+        ta: { show: "காட்டு", hide: "மறை" },
+        te: { show: "చూపించు", hide: "దాచు" },
+        hi: { show: "दिखाएँ", hide: "छिपाएँ" }
+    };
+
+    const selected = labels[lang] || labels.en;
+    return isVisible ? selected.hide : selected.show;
+}
+
+// Refresh all password buttons when language changes
+function refreshPasswordToggleLabels() {
+    document.querySelectorAll(".password-toggle").forEach(button => {
+        const input = button.closest(".password-wrapper")?.querySelector("input");
+
+        if (input) {
+            button.textContent =
+                getPasswordToggleLabel(input.type === "text");
+        }
+    });
+}
+
+document.getElementById("languageSelect")
+    ?.addEventListener("change", refreshPasswordToggleLabels);
+
+refreshPasswordToggleLabels();
