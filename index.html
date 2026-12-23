@@ -221,6 +221,7 @@
     >
     <button type="button" class="password-toggle">Show</button>
 </div>
+</div>
                     <div>
                         <label for="confirmPassword" data-i18n="confirmPassword">Confirm Password</label>
                         <input type="password" id="confirmPassword" autocomplete="new-password" data-i18n-placeholder="confirmPlaceholder" placeholder="Confirm password">
@@ -276,16 +277,83 @@
         </section>
 
         <section id="profile" class="page-view panel">
-            <span class="eyebrow" data-i18n="profileEyebrow">ACCOUNT</span>
-            <h2 data-i18n="profileTitle">Profile</h2>
-            <div class="profile-card">
-                <div class="profile-avatar" id="profileAvatar">P</div>
-                <div class="profile-details">
-                    <h3 id="profileName">—</h3>
-                    <p id="profileEmail" class="muted">—</p>
-                    <p class="profile-provider"><span data-i18n="profileProviderLabel">Sign-in method:</span> <strong id="profileProvider">—</strong></p>
-                </div>
-            </div>
+    <span class="eyebrow">ACCOUNT</span>
+    <h2>My Profile</h2>
+
+    <div class="profile-card">
+        <div class="profile-avatar-wrap">
+            <div class="profile-avatar" id="profileAvatar">P</div>
+            <img
+                id="profileAvatarImage"
+                class="profile-avatar-image hidden"
+                alt="Profile photo"
+            >
+        </div>
+
+        <div class="profile-details">
+            <h3 id="profileName">—</h3>
+            <p id="profileEmail" class="muted">—</p>
+            <p class="profile-provider">
+                Sign-in method:
+                <strong id="profileProvider">—</strong>
+            </p>
+        </div>
+    </div>
+
+    <form id="profileEditForm">
+
+        <h3>Edit Profile</h3>
+
+        <label for="profilePhoto">Profile Photo</label>
+        <input
+            type="file"
+            id="profilePhoto"
+            accept="image/png,image/jpeg,image/webp"
+        >
+        <p class="muted">Maximum photo size: 5 MB</p>
+
+        <label for="profileFullName">Full Name</label>
+        <input
+            type="text"
+            id="profileFullName"
+            maxlength="80"
+            placeholder="Enter your name"
+            required
+        >
+
+        <label for="profileAge">Age</label>
+        <input
+            type="number"
+            id="profileAge"
+            min="1"
+            max="120"
+            placeholder="Enter your age"
+        >
+
+        <label for="profileGender">Gender</label>
+        <select id="profileGender">
+            <option value="">Select gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+            <option value="Prefer not to say">Prefer not to say</option>
+        </select>
+
+        <button type="submit" class="primary-btn" id="saveProfileBtn">
+            Save Profile
+        </button>
+
+        <p id="profileStatus" class="status-message"></p>
+
+    </form>
+
+    <button
+        type="button"
+        class="outline-btn profile-logout"
+        id="profileLogoutBtn"
+        data-i18n="logout"
+    >Log out</button>
+</section>
             <button type="button" class="outline-btn profile-logout" id="profileLogoutBtn" data-i18n="logout">Log out</button>
         </section>
 
