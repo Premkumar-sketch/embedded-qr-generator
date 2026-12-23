@@ -2379,6 +2379,7 @@ function createAdminDashboard() {
     const accountNav = navs[navs.length - 1];
     const main = document.querySelector(".main-content");
 
+    // Admin sidebar link
     if (!document.getElementById("adminNavLink") && accountNav) {
         const link = document.createElement("a");
 
@@ -2387,6 +2388,11 @@ function createAdminDashboard() {
         link.dataset.page = "adminPanel";
         link.textContent = "🛡 Admin Dashboard";
 
+        link.addEventListener("click", event => {
+            event.preventDefault();
+            showPage("adminPanel");
+        });
+
         accountNav.appendChild(link);
     }
 
@@ -2394,47 +2400,184 @@ function createAdminDashboard() {
         const panel = document.createElement("section");
 
         panel.id = "adminPanel";
-        panel.className = "page-view panel";
+        panel.className = "page-view panel admin-panel";
 
         panel.innerHTML = `
             <div class="section-heading">
                 <div>
-                    <span class="eyebrow">ADMINISTRATOR</span>
+                    <span class="eyebrow">SECURE QR CONTROL CENTER</span>
                     <h2>Admin Dashboard</h2>
-                    <p class="muted">
-                        Welcome to Secure QR Admin.
-                    </p>
+                    <p class="muted">Manage and monitor your Secure QR platform.</p>
                 </div>
+                <strong class="admin-badge">🛡 ADMIN</strong>
             </div>
 
             <div class="settings-row">
                 <div>
-                    <h3>Admin Account</h3>
+                    <h3>Administrator Account</h3>
                     <p id="adminEmail" class="muted"></p>
                 </div>
-                <strong>ADMIN</strong>
+                <span>Verified</span>
             </div>
 
-            <p class="muted">
-                Administrator access verified successfully.
-            </p>
+            <div class="admin-tabs">
+                <button type="button" data-admin-tab="overview" class="active">Overview</button>
+                <button type="button" data-admin-tab="users">Users</button>
+                <button type="button" data-admin-tab="qrs">QR Management</button>
+                <button type="button" data-admin-tab="security">Security</button>
+                <button type="button" data-admin-tab="storage">Storage</button>
+            </div>
+
+            <!-- OVERVIEW -->
+            <div data-admin-view="overview">
+                <h3>Platform Overview</h3>
+
+                <div class="admin-stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-icon">👥</span>
+                        <p>Saved Profiles</p>
+                        <h2 id="adminTotalUsers">—</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <span class="stat-icon">▦</span>
+                        <p>Total QR Codes</p>
+                        <h2 id="adminTotalQR">—</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <span class="stat-icon">📁</span>
+                        <p>Encrypted Files</p>
+                        <h2 id="adminTotalFiles">—</h2>
+                    </div>
+                </div>
+
+                <p id="adminOverviewStatus" class="muted">
+                    Dashboard data connection is not configured yet.
+                </p>
+            </div>
+
+            <!-- USERS -->
+            <div data-admin-view="users" class="hidden">
+                <h3>User Management</h3>
+                <p class="muted">View registered profile details.</p>
+
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Age</th>
+                                <th>Gender</th>
+                                <th>User ID</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminUsersBody">
+                            <tr>
+                                <td colspan="4">User data not connected yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- QR MANAGEMENT -->
+            <div data-admin-view="qrs" class="hidden">
+                <h3>QR Management</h3>
+                <p class="muted">View QR metadata and ownership.</p>
+
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>File Name</th>
+                                <th>Type</th>
+                                <th>Owner ID</th>
+                                <th>QR ID</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminQRBody">
+                            <tr>
+                                <td colspan="4">QR data not connected yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SECURITY -->
+            <div data-admin-view="security" class="hidden">
+                <h3>Security Center</h3>
+
+                <div class="settings-row">
+                    <span>Admin role verification</span>
+                    <strong>Active</strong>
+                </div>
+
+                <div class="settings-row">
+                    <span>Profile Row Level Security</span>
+                    <strong>Enabled</strong>
+                </div>
+
+                <div class="settings-row">
+                    <span>Encrypted QR content</span>
+                    <strong>AES-256-GCM</strong>
+                </div>
+
+                <p class="muted">
+                    Security event monitoring requires audit logging setup.
+                </p>
+            </div>
+
+            <!-- STORAGE -->
+            <div data-admin-view="storage" class="hidden">
+                <h3>Storage Management</h3>
+
+                <div class="settings-row">
+                    <div>
+                        <strong>Encrypted Files</strong>
+                        <p class="muted">encrypted-files bucket</p>
+                    </div>
+                    <span id="adminEncryptedStorage">—</span>
+                </div>
+
+                <div class="settings-row">
+                    <div>
+                        <strong>Profile Photos</strong>
+                        <p class="muted">profile-photos bucket</p>
+                    </div>
+                    <span>Private</span>
+                </div>
+
+                <p class="muted">
+                    Storage usage and cleanup controls will be connected separately.
+                </p>
+            </div>
         `;
 
-        const footer = main.querySelector("footer");
+        main.appendChild(panel);
 
-        if (footer) {
-            main.insertBefore(panel, footer);
-        } else {
-            main.appendChild(panel);
-        }
+        // Admin tab navigation
+        panel.addEventListener("click", event => {
+            const tab = event.target.closest("[data-admin-tab]");
+            if (!tab) return;
+
+            const selected = tab.dataset.adminTab;
+
+            panel.querySelectorAll("[data-admin-tab]").forEach(button => {
+                button.classList.toggle("active", button === tab);
+            });
+
+            panel.querySelectorAll("[data-admin-view]").forEach(view => {
+                view.classList.toggle(
+                    "hidden",
+                    view.dataset.adminView !== selected
+                );
+            });
+        });
     }
 }
 
-// Remove Admin access
-function removeAdminDashboard() {
-    document.getElementById("adminNavLink")?.remove();
-    document.getElementById("adminPanel")?.remove();
-}
 
 // Protect Admin page navigation
 const normalShowPage = showPage;
@@ -2960,3 +3103,516 @@ document.getElementById("languageSelect")
     ?.addEventListener("change", refreshPasswordToggleLabels);
 
 refreshPasswordToggleLabels();
+// ==========================================
+// ADMIN - LIVE USER MANAGEMENT
+// ==========================================
+
+async function loadAdminUsers() {
+    if (!isCurrentUserAdmin) return;
+
+    const tbody = document.getElementById("adminUsersBody");
+    if (!tbody) return;
+
+    tbody.innerHTML = "";
+
+    const loadingRow = document.createElement("tr");
+    const loadingCell = document.createElement("td");
+    loadingCell.colSpan = 6;
+    loadingCell.textContent = "Loading users...";
+    loadingRow.appendChild(loadingCell);
+    tbody.appendChild(loadingRow);
+
+    try {
+        const { data, error } = await db.rpc("admin_list_users", {
+            p_limit: 100,
+            p_offset: 0
+        });
+
+        if (error) throw error;
+
+        tbody.innerHTML = "";
+
+        // Update table headings
+        const header = document.querySelector(
+            "#adminPanel [data-admin-view='users'] thead tr"
+        );
+
+        if (header) {
+            header.innerHTML = `
+                <th>Name</th>
+                <th>Email</th>
+                <th>Age</th>
+                <th>Gender</th>
+                <th>Registered</th>
+                <th>User ID</th>
+            `;
+        }
+
+        if (!data || data.length === 0) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 6;
+            cell.textContent = "No registered users found.";
+
+            row.appendChild(cell);
+            tbody.appendChild(row);
+            return;
+        }
+
+        data.forEach(user => {
+            const row = document.createElement("tr");
+
+            const values = [
+                user.full_name || "—",
+                user.email || "—",
+                user.age ?? "—",
+                user.gender || "—",
+                user.created_at
+                    ? new Date(user.created_at).toLocaleDateString()
+                    : "—",
+                user.id || "—"
+            ];
+
+            values.forEach(value => {
+                const cell = document.createElement("td");
+                cell.textContent = String(value);
+                row.appendChild(cell);
+            });
+
+            tbody.appendChild(row);
+        });
+
+    } catch (error) {
+        console.error("Admin users loading error:", error);
+
+        tbody.innerHTML = "";
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 6;
+        cell.textContent = "Unable to load users: " + error.message;
+
+        row.appendChild(cell);
+        tbody.appendChild(row);
+    }
+}
+
+// Load users when Admin opens Users tab
+document.addEventListener("click", event => {
+    const usersTab = event.target.closest(
+        '[data-admin-tab="users"]'
+    );
+
+    if (usersTab) {
+        loadAdminUsers();
+    }
+});
+// ==========================================
+// ADMIN - LIVE QR MANAGEMENT
+// ==========================================
+
+async function loadAdminQRRecords() {
+    if (!isCurrentUserAdmin) return;
+
+    const tbody = document.getElementById("adminQRBody");
+    if (!tbody) return;
+
+    tbody.innerHTML = "";
+
+    const loadingRow = document.createElement("tr");
+    const loadingCell = document.createElement("td");
+    loadingCell.colSpan = 6;
+    loadingCell.textContent = "Loading QR records...";
+    loadingRow.appendChild(loadingCell);
+    tbody.appendChild(loadingRow);
+
+    try {
+        const { data, error } = await db.rpc(
+            "admin_list_qr_records",
+            {
+                p_limit: 100,
+                p_offset: 0
+            }
+        );
+
+        if (error) throw error;
+
+        tbody.innerHTML = "";
+
+        // Update table headings
+        const header = document.querySelector(
+            '#adminPanel [data-admin-view="qrs"] thead tr'
+        );
+
+        if (header) {
+            header.innerHTML = `
+                <th>File Name</th>
+                <th>Type</th>
+                <th>Owner Email</th>
+                <th>Created</th>
+                <th>Owner ID</th>
+                <th>QR ID</th>
+            `;
+        }
+
+        if (!data || data.length === 0) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 6;
+            cell.textContent = "No QR records found.";
+
+            row.appendChild(cell);
+            tbody.appendChild(row);
+            return;
+        }
+
+        data.forEach(qr => {
+            const row = document.createElement("tr");
+
+            const values = [
+                qr.file_name || "—",
+                qr.content_type || "—",
+                qr.owner_email || "—",
+                qr.created_at
+                    ? new Date(qr.created_at).toLocaleString()
+                    : "—",
+                qr.owner_id || "—",
+                qr.qr_id || "—"
+            ];
+
+            values.forEach(value => {
+                const cell = document.createElement("td");
+                cell.textContent = String(value);
+                row.appendChild(cell);
+            });
+
+            tbody.appendChild(row);
+        });
+
+    } catch (error) {
+        console.error("Admin QR loading error:", error);
+
+        tbody.innerHTML = "";
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 6;
+        cell.textContent = "Unable to load QR records: " + error.message;
+
+        row.appendChild(cell);
+        tbody.appendChild(row);
+    }
+}
+
+// Load QR records when QR Management tab opens
+document.addEventListener("click", event => {
+    const qrTab = event.target.closest(
+        '[data-admin-tab="qrs"]'
+    );
+
+    if (qrTab) {
+        loadAdminQRRecords();
+    }
+});
+// ==========================================
+// ADMIN - LIVE OVERVIEW STATISTICS
+// ==========================================
+
+async function loadAdminOverviewStats() {
+    if (!isCurrentUserAdmin) return;
+
+    const status = document.getElementById("adminOverviewStatus");
+
+    const userCard = document.getElementById("adminTotalUsers");
+    const qrCard = document.getElementById("adminTotalQR");
+    const fileCard = document.getElementById("adminTotalFiles");
+
+    if (!userCard || !qrCard || !fileCard) return;
+
+    status.textContent = "Loading dashboard statistics...";
+
+    try {
+        const { data, error } = await db.rpc(
+            "admin_get_overview_stats"
+        );
+
+        if (error) throw error;
+
+        const stats = Array.isArray(data) ? data[0] : data;
+
+        if (!stats) throw new Error("No statistics returned.");
+
+        userCard.textContent =
+            Number(stats.total_users).toLocaleString();
+
+        qrCard.textContent =
+            Number(stats.total_qr).toLocaleString();
+
+        fileCard.textContent =
+            Number(stats.total_encrypted_files).toLocaleString();
+
+        status.textContent = "Dashboard statistics updated successfully.";
+
+    } catch (error) {
+        console.error("Admin overview error:", error);
+
+        status.textContent =
+            "Unable to load statistics: " + error.message;
+    }
+}
+
+// Load statistics when Overview tab is selected
+document.addEventListener("click", event => {
+    const tab = event.target.closest(
+        '[data-admin-tab="overview"]'
+    );
+
+    if (tab) loadAdminOverviewStats();
+});
+
+// Load statistics automatically when Admin opens
+const previousAdminWorkspaceStats = showWorkspace;
+
+showWorkspace = async function(user) {
+    await previousAdminWorkspaceStats(user);
+
+    if (isCurrentUserAdmin) {
+        loadAdminOverviewStats();
+    }
+};
+// ==========================================
+// ADMIN - LIVE STORAGE MANAGEMENT
+// ==========================================
+
+async function loadAdminStorageStats() {
+    if (!isCurrentUserAdmin) return;
+
+    const view = document.querySelector(
+        '#adminPanel [data-admin-view="storage"]'
+    );
+
+    if (!view) return;
+
+    view.innerHTML = `
+        <h3>Storage Management</h3>
+
+        <div class="admin-stats-grid">
+            <div class="stat-card">
+                <p>Encrypted Files</p>
+                <h2 id="storageFileCount">Loading...</h2>
+                <p id="storageFileSize" class="muted"></p>
+            </div>
+
+            <div class="stat-card">
+                <p>Profile Photos</p>
+                <h2 id="storagePhotoCount">Loading...</h2>
+                <p id="storagePhotoSize" class="muted"></p>
+            </div>
+        </div>
+
+        <p id="storageAdminStatus" class="muted">
+            Loading storage information...
+        </p>
+    `;
+
+    const formatBytes = bytes => {
+        if (!bytes) return "0 Bytes";
+
+        const units = ["Bytes", "KB", "MB", "GB", "TB"];
+        const index = Math.min(
+            Math.floor(Math.log(bytes) / Math.log(1024)),
+            units.length - 1
+        );
+
+        return `${(bytes / Math.pow(1024, index)).toFixed(2)} ${units[index]}`;
+    };
+
+    try {
+        const { data, error } = await db.rpc(
+            "admin_get_storage_stats"
+        );
+
+        if (error) throw error;
+
+        const buckets = data || [];
+
+        const encrypted = buckets.find(
+            item => item.bucket_id === "encrypted-files"
+        );
+
+        const photos = buckets.find(
+            item => item.bucket_id === "profile-photos"
+        );
+
+        document.getElementById("storageFileCount").textContent =
+            Number(encrypted?.file_count || 0).toLocaleString();
+
+        document.getElementById("storageFileSize").textContent =
+            formatBytes(Number(encrypted?.total_bytes || 0));
+
+        document.getElementById("storagePhotoCount").textContent =
+            Number(photos?.file_count || 0).toLocaleString();
+
+        document.getElementById("storagePhotoSize").textContent =
+            formatBytes(Number(photos?.total_bytes || 0));
+
+        const status = document.getElementById("storageAdminStatus");
+
+        status.textContent =
+            `Encrypted Files: ${encrypted?.is_public ? "Public" : "Private"} | ` +
+            `Profile Photos: ${photos?.is_public ? "Public" : "Private"}`;
+
+    } catch (error) {
+        console.error("Admin storage error:", error);
+
+        document.getElementById("storageAdminStatus").textContent =
+            "Unable to load storage: " + error.message;
+    }
+}
+
+// Load storage data when Storage tab opens
+document.addEventListener("click", event => {
+    const tab = event.target.closest(
+        '[data-admin-tab="storage"]'
+    );
+
+    if (tab) {
+        loadAdminStorageStats();
+    }
+});
+// ==========================================
+// ADMIN - LIVE SECURITY CENTER
+// ==========================================
+
+async function loadAdminSecurityLogs() {
+    if (!isCurrentUserAdmin) return;
+
+    const view = document.querySelector(
+        '#adminPanel [data-admin-view="security"]'
+    );
+
+    if (!view) return;
+
+    view.innerHTML = `
+        <h3>Security Center</h3>
+        <p class="muted">Recent account and QR activity.</p>
+
+        <div class="settings-row">
+            <span>Admin role verification</span>
+            <strong>Active</strong>
+        </div>
+
+        <div class="settings-row">
+            <span>Profile Row Level Security</span>
+            <strong>Enabled</strong>
+        </div>
+
+        <div class="settings-row">
+            <span>QR encryption</span>
+            <strong>AES-256-GCM</strong>
+        </div>
+
+        <h3 style="margin-top:25px">Recent Activity</h3>
+
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Action</th>
+                        <th>Entity</th>
+                        <th>User Email</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="adminSecurityBody">
+                    <tr>
+                        <td colspan="4">Loading activity...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p id="adminSecurityStatus" class="muted"></p>
+    `;
+
+    const tbody = document.getElementById("adminSecurityBody");
+    const status = document.getElementById("adminSecurityStatus");
+
+    try {
+        const { data, error } = await db.rpc(
+            "admin_list_security_logs",
+            {
+                p_limit: 100,
+                p_offset: 0
+            }
+        );
+
+        if (error) throw error;
+
+        tbody.innerHTML = "";
+
+        if (!data || data.length === 0) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 4;
+            cell.textContent = "No activity recorded yet.";
+
+            row.appendChild(cell);
+            tbody.appendChild(row);
+        } else {
+            data.forEach(log => {
+                const row = document.createElement("tr");
+
+                const values = [
+                    log.action || "—",
+                    log.entity || "—",
+                    log.actor_email || "Unknown",
+                    log.created_at
+                        ? new Date(log.created_at).toLocaleString()
+                        : "—"
+                ];
+
+                values.forEach(value => {
+                    const cell = document.createElement("td");
+                    cell.textContent = String(value);
+                    row.appendChild(cell);
+                });
+
+                tbody.appendChild(row);
+            });
+        }
+
+        status.textContent =
+            `Showing ${data?.length || 0} recent activity records.`;
+
+    } catch (error) {
+        console.error("Admin security logs error:", error);
+
+        tbody.innerHTML = "";
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 4;
+        cell.textContent = "Unable to load logs: " + error.message;
+
+        row.appendChild(cell);
+        tbody.appendChild(row);
+    }
+}
+
+// Load logs when Security tab opens
+document.addEventListener("click", event => {
+    const tab = event.target.closest(
+        '[data-admin-tab="security"]'
+    );
+
+    if (tab) {
+        loadAdminSecurityLogs();
+    }
+});
