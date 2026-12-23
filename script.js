@@ -2620,6 +2620,17 @@ showWorkspace = async function(user) {
 };
 
 // Clear Admin access after logout
+function removeAdminDashboard() {
+    const adminPanel = document.getElementById("adminPanel");
+
+    if (adminPanel) {
+        adminPanel.remove();
+    }
+
+    document.querySelectorAll('[data-page="adminPanel"]').forEach(link => {
+        link.remove();
+    });
+}
 const normalShowAuthScreen = showAuthScreen;
 
 showAuthScreen = function() {
