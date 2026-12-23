@@ -2602,3 +2602,304 @@ document.addEventListener("click", function(event) {
     input.type = showPassword ? "text" : "password";
     button.textContent = showPassword ? "Hide" : "Show";
 });
+// ==========================================
+// SECURE QR - SUPABASE PROFILE SYSTEM
+// ==========================================
+
+let currentProfileRecord = null;
+let profilePreviewURL = null;
+
+// Show profile photo
+function displayProfilePhoto(url) {
+    const image = document.getElementById("profileAvatarImage");
+    const avatar = document.getElementById("profileAvatar");
+
+    if (!image || !avatar) return;
+
+    if (url) {
+        image.src = url;
+        image.classList.remove("hidden");
+        avatar.classList.add("hidden");
+    } else {
+        image.removeAttribute("src");
+        image.classList.add("hidden");
+        avatar.classList.remove("hidden");
+    }
+}
+
+// Load profile from Supabase
+async function loadSecureProfile(user) {
+    if (!user?.id) return;
+
+    const status = document.getElementById("profileStatus");
+
+    try {
+        const { data, error } = await db
+            .from("profiles")
+            .select("id,full_name,age,gender,avatar_path,avatar_url")
+            .eq("id", user.id)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        currentProfileRecord = data || {};
+
+        const meta = user.user_metadata || {};
+
+        const name =
+            data?.full_name ||
+            meta.full_name ||
+            meta.name ||
+            user.email?.split("@")[0] ||
+            "";
+
+        document.getElementById("profileFullName").value = name;
+        document.getElementById("profileAge").value = data?.age ?? "";
+        document.getElementById("profileGender").value = data?.gender || "";
+
+        document.getElementById("profileName").textContent = name || "User";
+        document.getElementById("profileEmail").textContent = user.email || "";
+
+        const provider = user.app_metadata?.provider || "email";
+        document.getElementById("profileProvider").textContent =
+            provider === "google" ? "Google" : "Email";
+
+        const avatar = document.getElementById("profileAvatar");
+        avatar.textContent = (name.trim()[0] || "P").toUpperCase();
+
+        let photoURL = data?.avatar_url || meta.avatar_url || meta.picture || null;
+
+        // Private Supabase photo: generate a temporary signed URL
+        if (data?.avatar_path) {
+            const { data: signedData, error: signedError } = await db.storage
+                .from("profile-photos")
+                .createSignedUrl(data.avatar_path, 3600);
+
+            if (signedError) throw signedError;
+
+            photoURL = signedData.signedUrl;
+        }
+
+        displayProfilePhoto(photoURL);
+// Update dashboard topbar profile
+const accountArea = document.getElementById("accountEmail");
+
+if (accountArea) {
+    const avatar = document.createElement("img");
+
+    avatar.className = "account-profile-photo";
+    avatar.alt = "Profile picture";
+
+    if (photoURL) {
+        avatar.src = photoURL;
+    }
+
+    const fallback = document.createElement("span");
+    fallback.className = "account-profile-fallback";
+    fallback.textContent = (name.trim()[0] || "P").toUpperCase();
+
+    const greeting = document.createElement("span");
+    greeting.className = "account-greeting";
+    greeting.textContent = `Hey, ${name}`;
+
+    accountArea.replaceChildren(
+        photoURL ? avatar : fallback,
+        greeting
+    );
+
+    accountArea.title = name;
+}
+        if (status) status.textContent = "";
+
+    } catch (error) {
+        console.error("Profile loading error:", error);
+
+        if (status) {
+            status.textContent = "Unable to load profile: " + error.message;
+        }
+    }
+}
+
+// Photo preview
+document.getElementById("profilePhoto")?.addEventListener("change", function () {
+    const file = this.files?.[0];
+
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        this.value = "";
+        document.getElementById("profileStatus").textContent =
+            "Choose JPG, PNG or WEBP image.";
+        return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        this.value = "";
+        document.getElementById("profileStatus").textContent =
+            "Photo must be smaller than 5 MB.";
+        return;
+    }
+
+    if (profilePreviewURL) {
+        URL.revokeObjectURL(profilePreviewURL);
+    }
+
+    profilePreviewURL = URL.createObjectURL(file);
+    displayProfilePhoto(profilePreviewURL);
+});
+
+// Save profile
+document.getElementById("profileEditForm")
+    ?.addEventListener("submit", async function (event) {
+
+        event.preventDefault();
+
+        const user = currentUser;
+        const status = document.getElementById("profileStatus");
+        const button = document.getElementById("saveProfileBtn");
+        const photoInput = document.getElementById("profilePhoto");
+
+        if (!user?.id || user.is_anonymous) {
+            status.textContent = "Please sign in first.";
+            return;
+        }
+
+        const fullName =
+            document.getElementById("profileFullName").value.trim();
+
+        const ageValue =
+            document.getElementById("profileAge").value;
+
+        const gender =
+            document.getElementById("profileGender").value;
+
+        const age = ageValue === "" ? null : Number(ageValue);
+
+        if (!fullName) {
+            status.textContent = "Enter your full name.";
+            return;
+        }
+
+        if (
+            age !== null &&
+            (!Number.isInteger(age) || age < 1 || age > 120)
+        ) {
+            status.textContent = "Enter a valid age.";
+            return;
+        }
+
+        const file = photoInput.files?.[0];
+
+        if (file && (
+            !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+            file.size > 5 * 1024 * 1024
+        )) {
+            status.textContent = "Choose a valid image under 5 MB.";
+            return;
+        }
+
+        button.disabled = true;
+        status.textContent = "Saving profile...";
+
+        let uploadedPath = null;
+
+        try {
+            const oldAvatarPath = currentProfileRecord?.avatar_path || null;
+            let avatarPath = oldAvatarPath;
+            let avatarURL = currentProfileRecord?.avatar_url || null;
+
+            // Upload new photo when selected
+            if (file) {
+                const extension = {
+                    "image/jpeg": "jpg",
+                    "image/png": "png",
+                    "image/webp": "webp"
+                }[file.type];
+
+                uploadedPath =
+                    `${user.id}/avatar-${Date.now()}.${extension}`;
+
+                const { error: uploadError } = await db.storage
+                    .from("profile-photos")
+                    .upload(uploadedPath, file, {
+                        upsert: false,
+                        contentType: file.type
+                    });
+
+                if (uploadError) throw uploadError;
+
+                avatarPath = uploadedPath;
+                avatarURL = null;
+            }
+
+            // Save profile details
+            const { data, error } = await db
+                .from("profiles")
+                .upsert({
+                    id: user.id,
+                    full_name: fullName,
+                    age: age,
+                    gender: gender || null,
+                    avatar_path: avatarPath,
+                    avatar_url: avatarURL,
+                    updated_at: new Date().toISOString()
+                }, {
+                    onConflict: "id"
+                })
+                .select()
+                .single();
+
+            if (error) throw error;
+
+            currentProfileRecord = data;
+
+            // Remove old photo only after profile save succeeds
+            if (uploadedPath && oldAvatarPath) {
+                const { error: removeError } = await db.storage
+                    .from("profile-photos")
+                    .remove([oldAvatarPath]);
+
+                if (removeError) {
+                    console.warn("Old photo cleanup failed:", removeError);
+                }
+            }
+
+            // Refresh profile display
+            await loadSecureProfile(user);
+
+            photoInput.value = "";
+
+            if (profilePreviewURL) {
+                URL.revokeObjectURL(profilePreviewURL);
+                profilePreviewURL = null;
+            }
+
+            status.textContent = "Profile saved successfully!";
+
+        } catch (error) {
+            console.error("Profile save error:", error);
+
+            // Remove uploaded file if database save failed
+            if (uploadedPath) {
+                await db.storage
+                    .from("profile-photos")
+                    .remove([uploadedPath]);
+            }
+
+            status.textContent =
+                error.message || "Unable to save profile.";
+
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+// Load profile whenever authenticated workspace opens
+const previousProfileWorkspace = showWorkspace;
+
+showWorkspace = function (user) {
+    previousProfileWorkspace(user);
+    loadSecureProfile(user);
+};
+
+console.log("Secure QR Profile System Loaded");
