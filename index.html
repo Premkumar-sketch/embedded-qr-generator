@@ -31,7 +31,17 @@
             <label for="authEmail">Email address</label>
             <input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com">
             <label for="authPassword">Password</label>
-            <input id="authPassword" type="password" autocomplete="current-password" required minlength="6" placeholder="Enter your password">
+            <div class="password-wrapper">
+    <input
+        id="authPassword"
+        type="password"
+        autocomplete="current-password"
+        required
+        minlength="6"
+        placeholder="Enter your password"
+    >
+    <button type="button" class="password-toggle">Show</button>
+            </div>
             <button type="submit" class="primary-btn" id="authSubmitBtn">Sign in</button>
             <p class="auth-switch">
     <button
@@ -201,8 +211,16 @@
                 <div class="password-grid">
                     <div>
                         <label for="qrPassword" data-i18n="createPassword">Create Password</label>
-                        <input type="password" id="qrPassword" autocomplete="new-password" data-i18n-placeholder="passwordPlaceholder" placeholder="Minimum 8 characters">
-                    </div>
+                        <div class="password-wrapper">
+    <input
+        type="password"
+        id="qrPassword"
+        autocomplete="new-password"
+        data-i18n-placeholder="passwordPlaceholder"
+        placeholder="Minimum 8 characters"
+    >
+    <button type="button" class="password-toggle">Show</button>
+</div>
                     <div>
                         <label for="confirmPassword" data-i18n="confirmPassword">Confirm Password</label>
                         <input type="password" id="confirmPassword" autocomplete="new-password" data-i18n-placeholder="confirmPlaceholder" placeholder="Confirm password">
@@ -308,7 +326,21 @@
             <h2 data-i18n="unlockTitle">Unlock Secure QR</h2>
             <p id="decryptFileName" class="muted" data-i18n="unlockDescription">Enter the password to access this content.</p>
             <label for="decryptPassword" data-i18n="enterPassword">Enter Password</label>
-            <input type="password" id="decryptPassword" autocomplete="current-password" data-i18n-placeholder="unlockPlaceholder" placeholder="Enter your QR password">
+            <div class="password-wrapper">
+    <input
+        type="password"
+        id="decryptPassword"
+        autocomplete="current-password"
+        data-i18n-placeholder="unlockPlaceholder"
+        placeholder="Enter your QR password"
+    >
+
+    <button
+        type="button"
+        class="password-toggle"
+        id="toggleDecryptPassword"
+    >Show</button>
+</div>
             <button class="primary-btn" id="decryptBtn"><span data-i18n="unlockButton">Unlock Content →</span></button>
             <p id="decryptMessage" class="status-message" role="status" aria-live="polite"></p>
             <div id="decryptedResult"></div>
