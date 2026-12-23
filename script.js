@@ -1606,15 +1606,42 @@ function setAuthMode(mode) {
             : "current-password";
     }
 
-    if (el("forgotPasswordBtn")) {
-        el("forgotPasswordBtn").classList.toggle("hidden", signup);
-    }
+    document.getElementById("forgotPasswordBtn")
+    ?.addEventListener("click", async function () {
 
-    document.querySelectorAll("#loginTab, #signupTab").forEach(tab => {
-        tab.classList.toggle(
-            "active",
-            tab.id === (signup ? "signupTab" : "loginTab")
-        );
+        const email = document.getElementById("authEmail").value.trim();
+        const message = document.getElementById("authMessage");
+
+        if (!email) {
+            message.textContent = "Please enter your email address first.";
+            document.getElementById("authEmail").focus();
+            return;
+        }
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            message.textContent = "Please enter a valid email address.";
+            return;
+        }
+
+        this.disabled = true;
+        message.textContent = "Sending password reset link...";
+
+        try {
+            const { error } = await db.auth.resetPasswordForEmail(email, {
+                redirectTo: window.location.origin + window.location.pathname
+            });
+
+            if (error) throw error;
+
+            message.textContent =
+                "Password reset link sent! Please check your email.";
+
+        } catch (error) {
+            console.error("Forgot password error:", error);
+            message.textContent = error.message || "Failed to send reset link.";
+        } finally {
+            this.disabled = false;
+        }
     });
 
     showMessage("authMessage", "");
