@@ -293,3 +293,93 @@ body.recipient-mode .main-content { margin: 0 auto; width: 100%; padding: 24px 1
 .confirm-actions button { margin:0; }
 .danger-confirm-btn { border:0; border-radius:9px; padding:12px 15px; color:#fff; background:#dc405e; font-weight:800; }
 .danger-confirm-btn:hover { background:#c52e4c; }
+.password-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.password-wrapper input {
+    width: 100%;
+    padding-right: 65px;
+}
+
+.password-toggle {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: auto;
+    margin: 0;
+    padding: 6px 9px;
+    border: none;
+    background: transparent;
+    color: #a99fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+/* Password Show / Hide inside input */
+.password-wrapper {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+}
+
+.password-wrapper input {
+    width: 100%;
+    padding-right: 75px;
+}
+
+.password-wrapper .password-toggle {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: auto;
+    min-height: auto;
+    margin: 0;
+    padding: 6px 9px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--secondary);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: none;
+}
+/* Login Sign In Button Fix */
+#authForm {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+#authForm #authSubmitBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 20px;
+    padding: 14px 18px;
+    border: none;
+    border-radius: 10px;
+    background: #7567f8;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 800;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 7px 18px rgba(117, 103, 248, 0.25);
+}
+
+#authForm #authSubmitBtn:hover {
+    background: #6254e8;
+}
+
+#authForm #authSubmitBtn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
