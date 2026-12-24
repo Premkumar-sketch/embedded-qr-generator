@@ -1515,62 +1515,103 @@ function handleScannedQR(value) {
 // LOCAL HISTORY
 // =========================================
 
-function loadHistory() {
-    const historyItems = getHistory();
+async function loadHistory() {
     const list = el("historyList");
+    if (!list) return;
 
-    list.innerHTML = "";
+    list.replaceChildren();
 
-    el("totalQRCount").textContent = historyItems.length;
-    el("historyCount").textContent = historyItems.length;
+    if (!currentUser?.id) return;
 
-    if (!historyItems.length) {
-        const empty = document.createElement("p");
+    try {
+        const { data: items, error } = await db
+            .from("secure_qr")
+            .select("id, file_name, content_type, created_at")
+            .eq("owner_id", currentUser.id)
+            .order("created_at", { ascending: false });
 
-        empty.className = "muted";
-        empty.textContent = t("noHistoryText");
+        if (error) throw error;
 
-        list.appendChild(empty);
-        return;
-    }
+        if (el("totalQRCount"))
+            el("totalQRCount").textContent = items.length;
 
-    historyItems.forEach(item => {
-        const div = document.createElement("div");
-        div.className = "history-item";
+        if (el("historyCount"))
+            el("historyCount").textContent = items.length;
 
-        const info = document.createElement("div");
+        const search = (
+            el("historySearch")?.value || ""
+        ).trim().toLowerCase();
 
-        const title = document.createElement("h3");
-        title.textContent = item.file_name || item.content_type;
-
-        const date = document.createElement("p");
-        date.className = "muted";
-        date.textContent = new Date(item.created_at).toLocaleString(
-            currentLanguage
+        const filtered = items.filter(item =>
+            (item.file_name || item.content_type || "")
+                .toLowerCase().includes(search)
         );
 
-        info.append(title, date);
+        if (!filtered.length) {
+            const p = document.createElement("p");
+            p.className = "muted";
+            p.textContent = items.length
+                ? t("noSearchResults")
+                : t("noHistoryText");
 
-        const button = document.createElement("button");
-        button.textContent = t("openQR");
+            list.appendChild(p);
+            return;
+        }
 
-        button.onclick = () => {
-            const url = new URL(
-                window.location.pathname,
-                window.location.origin
-            );
+        filtered.forEach(item => {
+            const row = document.createElement("article");
+            row.className = "history-item";
 
-            url.searchParams.set("qr", item.id);
+            const info = document.createElement("div");
+            info.className = "history-item-info";
 
-            window.location.href = url.href;
-        };
+            const title = document.createElement("h3");
+            title.textContent =
+                item.file_name || item.content_type || "Secure QR";
 
-        div.append(info, button);
+            const date = document.createElement("p");
+            date.className = "muted";
+            date.textContent = item.created_at
+                ? new Date(item.created_at).toLocaleString(currentLanguage)
+                : "";
 
-        list.appendChild(div);
-    });
+            info.append(title, date);
+
+            const actions = document.createElement("div");
+            actions.className = "history-actions";
+
+            const open = document.createElement("button");
+            open.textContent = t("openQR");
+            open.onclick = () => {
+                location.href = buildSecureQRUrl(item.id);
+            };
+
+            const share = document.createElement("button");
+            share.textContent = t("share");
+            share.onclick = () => shareSecureQR(item.id);
+
+            const rename = document.createElement("button");
+            rename.textContent = t("rename");
+            rename.onclick = () => renameHistoryItem(item.id);
+
+            const del = document.createElement("button");
+            del.textContent = t("delete");
+            del.onclick = () => deleteHistoryItem(item.id);
+
+            actions.append(open, share, rename, del);
+            row.append(info, actions);
+            list.appendChild(row);
+        });
+
+    } catch (error) {
+        console.error("Cloud History Error:", error);
+        showMessage(
+            "message",
+            "Unable to load QR history: " + error.message,
+            true
+        );
+    }
 }
-
 // =========================================
 // THEME
 // =========================================
@@ -2203,27 +2244,120 @@ function loadHistory() {
  }
 }
 
-function renameHistoryItem(id) {
- const items=getHistory(), item=items.find(x=>x.id===id); if(!item) return;
- const next=window.prompt(t("rename"),item.file_name||item.content_type||"");
- if(next===null) return; const name=next.trim(); if(!name) return;
- item.file_name=name; localStorage.setItem(historyStorageKey(),JSON.stringify(items)); loadHistory(); showMessage("message",t("renamed"));
+async function renameHistoryItem(id) {
+    if (!currentUser?.id) {
+        showMessage("message", "Please sign in first.", true);
+        return;
+    }
+
+    const next = window.prompt(
+        t("rename"),
+        "Secure QR"
+    );
+
+    if (next === null) return;
+
+    const name = next.trim();
+
+    if (!name) return;
+
+    try {
+        const { data, error } = await db
+            .from("secure_qr")
+            .update({ file_name: name })
+            .eq("id", id)
+            .eq("owner_id", currentUser.id)
+            .select("id");
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+            throw new Error("QR not found or permission denied.");
+        }
+
+        await loadHistory();
+
+        showMessage("message", t("renamed"));
+
+    } catch (error) {
+        console.error("QR rename error:", error);
+
+        showMessage(
+            "message",
+            error.message || "Unable to rename QR.",
+            true
+        );
+    }
 }
 
 async function deleteHistoryItem(id) {
- if(!currentUser?.id) return showMessage("message",t("deleteFailed"),true);
- if(!(await showDeleteConfirmation())) return;
- try {
-  const {data:row,error:readError}=await db.from("secure_qr").select("id,owner_id,storage_path").eq("id",id).eq("owner_id",currentUser.id).maybeSingle();
-  if(readError) throw readError; if(!row || row.owner_id!==currentUser.id) throw new Error(t("deleteFailed"));
-  const {data:deleted,error:deleteError}=await db.from("secure_qr").delete().eq("id",id).eq("owner_id",currentUser.id).select("id");
-  if(deleteError) throw deleteError; if(!deleted?.length) throw new Error(t("deleteFailed"));
-  const {error:storageError}=await db.storage.from("encrypted-files").remove([row.storage_path]);
-  const next=getHistory().filter(x=>x.id!==id); localStorage.setItem(historyStorageKey(),JSON.stringify(next));
-  loadHistory(); showMessage("message",storageError?"QR record deleted; encrypted file cleanup needs Storage delete permission.":t("deleted"),!!storageError);
- } catch(error) { console.error("History delete failed:",error); showMessage("message",error.message||t("deleteFailed"),true); }
-}
+    if (!currentUser?.id) {
+        showMessage("message", "Please sign in first.", true);
+        return;
+    }
 
+    if (!(await showDeleteConfirmation())) return;
+
+    try {
+        // Find QR record belonging to current user
+        const { data: row, error: readError } = await db
+            .from("secure_qr")
+            .select("id, owner_id, storage_path")
+            .eq("id", id)
+            .eq("owner_id", currentUser.id)
+            .maybeSingle();
+
+        if (readError) throw readError;
+
+        if (!row) {
+            throw new Error("QR not found or permission denied.");
+        }
+
+        // Delete QR database record
+        const { data: deleted, error: deleteError } = await db
+            .from("secure_qr")
+            .delete()
+            .eq("id", id)
+            .eq("owner_id", currentUser.id)
+            .select("id");
+
+        if (deleteError) throw deleteError;
+
+        if (!deleted?.length) {
+            throw new Error("Unable to delete QR record.");
+        }
+
+        // Delete encrypted file from Storage
+        const { error: storageError } = await db.storage
+            .from("encrypted-files")
+            .remove([row.storage_path]);
+
+        await loadHistory();
+
+        if (storageError) {
+            console.error("Storage cleanup error:", storageError);
+
+            showMessage(
+                "message",
+                "QR record deleted, but encrypted file cleanup failed: " +
+                storageError.message,
+                true
+            );
+            return;
+        }
+
+        showMessage("message", t("deleted"));
+
+    } catch (error) {
+        console.error("QR deletion error:", error);
+
+        showMessage(
+            "message",
+            error.message || t("deleteFailed"),
+            true
+        );
+    }
+}
 function updateProfileView(user=currentUser) {
  if(!user) return;
  const meta=user.user_metadata||{}; const name=meta.full_name||meta.name||user.email?.split("@")[0]||t("profileUnknown");
