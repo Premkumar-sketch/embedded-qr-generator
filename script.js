@@ -1024,60 +1024,81 @@ function downloadQR() {
 
 async function decryptQR() {
     const id = new URLSearchParams(window.location.search).get("qr");
-    const password = el("decryptPassword").value;
+    const passwordInput = el("decryptPassword");
     const button = el("decryptBtn");
-let debugStep = "Starting";
-debugStep = "Creating guest session";
-await ensureAnonymousSession();
 
-debugStep = "Loading QR record";
+    let debugStep = "Checking QR link";
+
     if (!id) {
-        return showMessage("decryptMessage", t("invalidLink"), true);
+        showMessage("decryptMessage", t("invalidLink"), true);
+        return;
     }
 
-    if (!password) {
-        return showMessage(
-            "decryptMessage",
-            t("enterYourPassword"),
-            true
-        );
+    if (!passwordInput || !passwordInput.value) {
+        showMessage("decryptMessage", t("enterYourPassword"), true);
+        return;
     }
+
+    const password = passwordInput.value;
 
     try {
         button.disabled = true;
         button.textContent = t("unlocking");
 
-      const { data: records, error: recordError } = await db.rpc(
-    "get_shared_secure_qr",
-    {
-        p_qr_id: id
-    }
-);
+        // Step 1: Create anonymous guest session
+        debugStep = "Creating guest session";
 
-if (recordError) throw recordError;
+        const session = await ensureAnonymousSession();
 
-const record = Array.isArray(records)
-    ? records[0]
-    : records;
+        if (!session?.user) {
+            throw new Error("Guest session was not created.");
+        }
 
-if (!record) {
-    throw new Error(t("fileUnavailable"));
-}
-debugStep = "Downloading encrypted file";
-        const { data: encryptedFile, error: downloadError } = await db.storage
-            .from("encrypted-files")
-            .download(record.storage_path);
+        // Step 2: Load QR record
+        debugStep = "Loading QR record";
+
+        const { data: records, error: recordError } =
+            await db.rpc("get_shared_secure_qr", {
+                p_qr_id: id
+            });
+
+        if (recordError) throw recordError;
+
+        const record = Array.isArray(records)
+            ? records[0]
+            : records;
+
+        if (!record) {
+            throw new Error("QR record not found.");
+        }
+
+        // Step 3: Download encrypted file
+        debugStep = "Downloading encrypted file";
+
+        const { data: encryptedFile, error: downloadError } =
+            await db.storage
+                .from("encrypted-files")
+                .download(record.storage_path);
 
         if (downloadError) throw downloadError;
 
+        if (!encryptedFile) {
+            throw new Error("Encrypted file not found.");
+        }
+
         const encryptedData = await encryptedFile.arrayBuffer();
+
+        // Step 4: Derive encryption key
+        debugStep = "Creating decryption key";
 
         const key = await deriveKey(
             password,
             fromBase64(record.salt)
         );
 
-        // AES-GCM automatically rejects an incorrect password
+        // Step 5: Decrypt content
+        debugStep = "Decrypting content";
+
         const decrypted = await crypto.subtle.decrypt(
             {
                 name: "AES-GCM",
@@ -1094,28 +1115,39 @@ debugStep = "Downloading encrypted file";
             }
         );
 
+        // Step 6: Display content
+        debugStep = "Displaying content";
+
         displayDecryptedContent(blob, record);
 
         showMessage("decryptMessage", t("unlocked"));
-
-        el("decryptPassword").value = "";
+        passwordInput.value = "";
 
     } catch (error) {
-        console.error(error);
+        console.error("QR Unlock Error:", debugStep, error);
 
-        el("decryptedResult").innerHTML = "";
+        el("decryptedResult")?.replaceChildren();
 
         showMessage(
             "decryptMessage",
-            t("wrongPassword"),
+            debugStep + ": " + (error.message || error.name),
             true
         );
+
     } finally {
-        button.disabled = false;
-        button.textContent = t("unlockButton");
+        if (button) {
+            button.disabled = false;
+
+            const span = button.querySelector("span");
+
+            if (span) {
+                span.textContent = t("unlockButton");
+            } else {
+                button.textContent = t("unlockButton");
+            }
+        }
     }
 }
-
 // =========================================
 // DISPLAY DECRYPTED CONTENT
 // =========================================
