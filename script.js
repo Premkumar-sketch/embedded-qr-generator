@@ -1117,37 +1117,34 @@ console.log("QR RECORD CHECK:", {
                 }
             );
 
-        if (signedError) {
-            let details = signedError.message;
+        
+if (signedError) {
+    let responseDetails = null;
 
-            if (signedError.context?.json) {
-                try {
-                    const responseError =
-                        await signedError.context.json();
-
-                    details =
-                        responseError.details ||
-                        responseError.error ||
-                        JSON.stringify(responseError);
-                } catch {
-                    // Keep the original error message
-                }
-            }
-
-            throw new Error(
-                "Secure download link failed: " + details
-            );
+    try {
+        if (signedError.context instanceof Response) {
+            responseDetails = await signedError.context.clone().json();
         }
+    } catch (parseError) {
+        console.warn("Could not parse function error response:", parseError);
+    }
 
-        if (
-            !signedResult?.success ||
-            !signedResult?.signedUrl
-        ) {
-            throw new Error(
-                signedResult?.error ||
-                "Temporary download URL unavailable."
-            );
-        }
+    console.error("SECURE QR FUNCTION ERROR:", {
+        name: signedError.name,
+        message: signedError.message,
+        status: signedError.context?.status,
+        response: responseDetails
+    });
+
+    const detailsText = responseDetails
+        ? JSON.stringify(responseDetails)
+        : (signedError.message || String(signedError));
+
+    throw new Error(
+        `Secure download link failed (${signedError.context?.status || "unknown"}): ${detailsText}`
+    );
+}
+
 
         // Step 4: Download encrypted file
         debugStep = "Downloading encrypted file";
