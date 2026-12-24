@@ -1100,41 +1100,84 @@ console.log("QR RECORD CHECK:", {
 });
         
         // Step 3: Download encrypted file
-// Step 3: Download encrypted file
-debugStep = "Downloading encrypted file";
 
-console.log("QR Storage Path:", record.storage_path);
+        // Step 3: Request temporary signed download URL
+        debugStep = "Requesting secure download link";
 
-const {
-    data: encryptedFile,
-    error: downloadError
-} = await db.storage
-    .from("encrypted-files")
-    .download(record.storage_path);
+        const { data: signedResult, error: signedError } =
+            await db.functions.invoke(
+                "get-shared-qr-file",
+                {
+                    body: {
+                        qr_id: id
+                    },
+                    headers: {
+                        Authorization: `Bearer ${session.access_token}`
+                    }
+                }
+            );
 
-// Diagnostic must come AFTER the download declaration
-console.log("QR STORAGE DOWNLOAD RESULT:", {
-    downloaded: Boolean(encryptedFile),
-    size: encryptedFile?.size,
-    type: encryptedFile?.type,
-    error: downloadError?.message || null
-});
+        if (signedError) {
+            let details = signedError.message;
 
-if (downloadError) {
-    console.error("Storage Download Diagnostic:", {
-        message: downloadError.message,
-        status: downloadError.status,
-        statusCode: downloadError.statusCode
-    });
+            if (signedError.context?.json) {
+                try {
+                    const responseError =
+                        await signedError.context.json();
 
-    throw downloadError;
-}
+                    details =
+                        responseError.details ||
+                        responseError.error ||
+                        JSON.stringify(responseError);
+                } catch {
+                    // Keep the original error message
+                }
+            }
 
-if (!encryptedFile) {
-    throw new Error("Encrypted file not found.");
-}
+            throw new Error(
+                "Secure download link failed: " + details
+            );
+        }
 
-const encryptedData = await encryptedFile.arrayBuffer();
+        if (
+            !signedResult?.success ||
+            !signedResult?.signedUrl
+        ) {
+            throw new Error(
+                signedResult?.error ||
+                "Temporary download URL unavailable."
+            );
+        }
+
+        // Step 4: Download encrypted file
+        debugStep = "Downloading encrypted file";
+
+        const fileResponse = await fetch(
+            signedResult.signedUrl,
+            {
+                method: "GET",
+                cache: "no-store"
+            }
+        );
+
+        if (!fileResponse.ok) {
+            throw new Error(
+                `Signed download failed: HTTP ${fileResponse.status}`
+            );
+        }
+
+        const encryptedData =
+            await fileResponse.arrayBuffer();
+
+        if (encryptedData.byteLength === 0) {
+            throw new Error("Downloaded encrypted file is empty.");
+        }
+
+        console.log("Signed download successful:", {
+            downloaded: true,
+            size: encryptedData.byteLength
+        });
+
         // Step 4: Derive encryption key
         debugStep = "Creating decryption key";
 
