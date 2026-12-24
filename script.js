@@ -1701,6 +1701,7 @@ function showAuthScreen() {
 
 function showWorkspace(user) {
     currentUser = user;
+    alert("Your Supabase User ID:\n" + user.id);
     el("authScreen")?.classList.add("hidden");
     if (el("appShell")) {
         el("appShell").style.display = "";
