@@ -1081,7 +1081,11 @@ console.log("QR Session Diagnostic:", {
 const record = Array.isArray(records)
     ? records[0]
     : records;
-
+if (!record) {
+    throw new Error(
+        "This QR code has expired or is unavailable."
+    );
+}
 console.log("QR RECORD CHECK:", {
     recordFound: Boolean(record),
     qrId: record?.id,
@@ -2062,6 +2066,23 @@ async function generateQR() {
  let data, fileName="secure-content", mimeType="text/plain", uploadedPath=null, saved=false;
  try {
   button.disabled=true;
+  let expiresAt = null;
+
+const expiryValue =
+    document.getElementById("qrExpiryInput")?.value || "";
+
+if (expiryValue) {
+    const expiryDate = new Date(expiryValue);
+
+    if (
+        Number.isNaN(expiryDate.getTime()) ||
+        expiryDate.getTime() <= Date.now()
+    ) {
+        throw new Error("Please choose a valid future expiry date.");
+    }
+
+    expiresAt = expiryDate.toISOString();
+}
   if(password.length<8) throw new Error(t("passwordShort"));
   if(password!==confirm) throw new Error(t("passwordMismatch"));
   updateGenerationProgress(5,"stageValidate");
@@ -2080,7 +2101,17 @@ async function generateQR() {
   const {error:uploadError}=await db.storage.from("encrypted-files").upload(path,encryptedBlob,{contentType:"application/octet-stream",upsert:false});
   if(uploadError) throw uploadError;
   updateGenerationProgress(73,"stageSave");
-  const record={id,owner_id:ownerId,storage_path:path,salt:encrypted.salt,iv:encrypted.iv,content_type:type,file_name:fileName,mime_type:mimeType};
+const record = {
+    id,
+    owner_id: ownerId,
+    storage_path: path,
+    salt: encrypted.salt,
+    iv: encrypted.iv,
+    content_type: type,
+    file_name: fileName,
+    mime_type: mimeType,
+    expires_at: expiresAt
+};
   const {error:saveError}=await db.from("secure_qr").insert(record);
   if(saveError) throw saveError;
   saved=true;
@@ -3841,3 +3872,102 @@ document.addEventListener("click", event => {
         loadAdminSecurityLogs();
     }
 });
+
+function formatExpiryLocalDate(date) {
+    const localDate = new Date(
+        date.getTime() - date.getTimezoneOffset() * 60000
+    );
+
+    return localDate.toISOString().slice(0, 16);
+}
+
+
+
+function installQRExpiryControl() {
+    const button = el("generateBtn");
+
+    if (!button) return;
+
+    // Remove the old misplaced expiry field
+    document.getElementById("qrExpiryWrapper")?.remove();
+
+    const wrapper = document.createElement("div");
+    wrapper.id = "qrExpiryWrapper";
+
+    const label = document.createElement("label");
+    label.htmlFor = "qrExpiryInput";
+    label.textContent = "QR Expiry Date & Time (Optional)";
+
+    const input = document.createElement("input");
+    input.type = "datetime-local";
+    input.id = "qrExpiryInput";
+
+    const minimum = new Date();
+    minimum.setMinutes(minimum.getMinutes() + 1);
+    input.min = formatExpiryLocalDate(minimum);
+
+    const hint = document.createElement("small");
+    hint.textContent = "Leave empty for no expiry.";
+
+    Object.assign(wrapper.style, {
+        display: "block",
+        width: "100%",
+        maxWidth: "100%",
+        boxSizing: "border-box",
+        margin: "18px 0"
+    });
+
+    Object.assign(label.style, {
+        display: "block",
+        marginBottom: "9px",
+        fontWeight: "600",
+        fontSize: "14px"
+    });
+
+    Object.assign(input.style, {
+        display: "block",
+        width: "100%",
+        maxWidth: "100%",
+        height: "48px",
+        padding: "0 13px",
+        boxSizing: "border-box",
+        borderRadius: "10px",
+        border: "1px solid #343d58",
+        background: "#101426",
+        color: "#ffffff",
+        fontSize: "14px"
+    });
+
+    Object.assign(hint.style, {
+        display: "block",
+        marginTop: "8px",
+        fontSize: "12px",
+        color: "#a5abc4"
+    });
+
+    wrapper.append(label, input, hint);
+
+    // Insert inside the Generate QR card,
+    // directly before the generate button area.
+    const actionArea = button.closest(
+        ".form-actions, .button-row, .generate-actions, .button-group"
+    ) || button;
+
+    actionArea.parentElement.insertBefore(wrapper, actionArea);
+
+    input.addEventListener("change", () => {
+        if (!input.value) return;
+
+        const selected = new Date(input.value);
+
+        if (
+            Number.isNaN(selected.getTime()) ||
+            selected.getTime() <= Date.now()
+        ) {
+            alert("Please choose a future date and time.");
+            input.value = "";
+        }
+    });
+}
+
+installQRExpiryControl();
