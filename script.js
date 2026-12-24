@@ -1645,44 +1645,7 @@ function setAuthMode(mode) {
             : "current-password";
     }
 
-    document.getElementById("forgotPasswordBtn")
-    ?.addEventListener("click", async function () {
-
-        const email = document.getElementById("authEmail").value.trim();
-        const message = document.getElementById("authMessage");
-
-        if (!email) {
-            message.textContent = "Please enter your email address first.";
-            document.getElementById("authEmail").focus();
-            return;
-        }
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            message.textContent = "Please enter a valid email address.";
-            return;
-        }
-
-        this.disabled = true;
-        message.textContent = "Sending password reset link...";
-
-        try {
-            const { error } = await db.auth.resetPasswordForEmail(email, {
-                redirectTo: window.location.origin + window.location.pathname
-            });
-
-            if (error) throw error;
-
-            message.textContent =
-                "Password reset link sent! Please check your email.";
-
-        } catch (error) {
-            console.error("Forgot password error:", error);
-            message.textContent = error.message || "Failed to send reset link.";
-        } finally {
-            this.disabled = false;
-        }
-    });
-
+   
     showMessage("authMessage", "");
 }
 
@@ -1784,43 +1747,30 @@ async function signInWithGoogle() {
     }
 }
 
+// =========================================
+// SIGN OUT
+// =========================================
+
 async function signOutUser() {
-    const button = el("logoutBtn");
-    button.disabled = true;
     try {
         const { error } = await db.auth.signOut();
+
         if (error) throw error;
+
         currentUser = null;
-        el("authForm")?.reset();
-        setAuthMode("login");
         showAuthScreen();
+        setAuthMode("login");
+
     } catch (error) {
-        console.error("Sign-out error:", error);
-        alert(error.message || "Unable to sign out.");
-    } finally {
-        button.disabled = false;
+        console.error("Sign out error:", error);
+
+        showMessage(
+            "authMessage",
+            error.message || "Unable to sign out.",
+            true
+        );
     }
 }
-
-db.auth.onAuthStateChange((event, session) => {
-    if (recipientMode) return;
-
-    if (event === "PASSWORD_RECOVERY") {
-        currentUser = session?.user || null;
-        showPasswordRecoveryForm();
-        return;
-    }
-
-    const sessionUser = session?.user;
-
-    if (sessionUser && !sessionUser.is_anonymous) {
-        showWorkspace(sessionUser);
-    } else {
-        currentUser = null;
-        showAuthScreen();
-    }
-});
-
 // =========================================
 // EVENTS
 // =========================================
@@ -1871,6 +1821,10 @@ el("authForm")?.addEventListener("submit", handleAuthSubmit);
 el("authModeBtn")?.addEventListener("click", () => setAuthMode(authMode === "login" ? "signup" : "login"));
 el("loginTab")?.addEventListener("click", () => setAuthMode("login"));
 el("signupTab")?.addEventListener("click", () => setAuthMode("signup"));
+el("forgotPasswordBtn")?.addEventListener(
+    "click",
+    sendPasswordResetEmail
+);
 el("googleLoginBtn")?.addEventListener("click", signInWithGoogle);
 el("logoutBtn")?.addEventListener("click", signOutUser);
 
