@@ -1026,7 +1026,11 @@ async function decryptQR() {
     const id = new URLSearchParams(window.location.search).get("qr");
     const password = el("decryptPassword").value;
     const button = el("decryptBtn");
+let debugStep = "Starting";
+debugStep = "Creating guest session";
+await ensureAnonymousSession();
 
+debugStep = "Loading QR record";
     if (!id) {
         return showMessage("decryptMessage", t("invalidLink"), true);
     }
@@ -1059,7 +1063,7 @@ const record = Array.isArray(records)
 if (!record) {
     throw new Error(t("fileUnavailable"));
 }
-
+debugStep = "Downloading encrypted file";
         const { data: encryptedFile, error: downloadError } = await db.storage
             .from("encrypted-files")
             .download(record.storage_path);
