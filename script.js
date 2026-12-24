@@ -67,18 +67,9 @@ function getHistory() {
     }
 }
 
-function saveHistory(item) {
-    const history = getHistory().filter(
-        old => old.id !== item.id
-    );
-
-    history.unshift(item);
-
-    localStorage.setItem(
-        historyStorageKey(),
-        JSON.stringify(history.slice(0, 50))
-    );
-
+function saveHistory() {
+    // QR record is already saved in Supabase.
+    // Refresh cloud history.
     loadHistory();
 }
 
@@ -963,12 +954,7 @@ async function generateQR() {
         el("qrPlaceholderText").textContent = t("qrReady");
         el("downloadBtn").disabled = false;
 
-        saveHistory({
-            id,
-            file_name: fileName,
-            content_type: type,
-            created_at: new Date().toISOString()
-        });
+        saveHistory();
 
         showMessage("message", t("qrSuccess"));
 
@@ -1049,7 +1035,36 @@ async function decryptQR() {
         debugStep = "Creating guest session";
 
         const session = await ensureAnonymousSession();
+        const jwtPayload = session?.access_token
+    ? JSON.parse(
+        atob(
+            session.access_token
+                .split(".")[1]
+                .replace(/-/g, "+")
+                .replace(/_/g, "/")
+        )
+    )
+    : null;
 
+console.log("QR AUTH DETAILS:", JSON.stringify({
+    userId: session?.user?.id,
+    isAnonymous: session?.user?.is_anonymous,
+    hasAccessToken: Boolean(session?.access_token),
+    jwtRole: jwtPayload?.role,
+    tokenExpiry: jwtPayload?.exp
+        ? new Date(jwtPayload.exp * 1000).toISOString()
+        : null
+}));
+        console.log("QR AUTH CHECK:", {
+    sessionExists: Boolean(session),
+    userId: session?.user?.id,
+    isAnonymous: session?.user?.is_anonymous
+});
+console.log("QR Session Diagnostic:", {
+    sessionExists: Boolean(session),
+    isAnonymous: session?.user?.is_anonymous,
+    hasAccessToken: Boolean(session?.access_token)
+});
         if (!session?.user) {
             throw new Error("Guest session was not created.");
         }
@@ -1063,31 +1078,59 @@ async function decryptQR() {
             });
 
         if (recordError) throw recordError;
+const record = Array.isArray(records)
+    ? records[0]
+    : records;
 
-        const record = Array.isArray(records)
-            ? records[0]
-            : records;
+console.log("QR RECORD CHECK:", {
+    recordFound: Boolean(record),
+    qrId: record?.id,
+    storagePath: record?.storage_path
+});
 
-        if (!record) {
-            throw new Error("QR record not found.");
-        }
 
+         console.log("QR RECORD CHECK:", {
+    recordFound: Boolean(record),
+    qrId: record?.id,
+    storagePath: record?.storage_path
+});
+        
         // Step 3: Download encrypted file
-        debugStep = "Downloading encrypted file";
+// Step 3: Download encrypted file
+debugStep = "Downloading encrypted file";
 
-        const { data: encryptedFile, error: downloadError } =
-            await db.storage
-                .from("encrypted-files")
-                .download(record.storage_path);
+console.log("QR Storage Path:", record.storage_path);
 
-        if (downloadError) throw downloadError;
+const {
+    data: encryptedFile,
+    error: downloadError
+} = await db.storage
+    .from("encrypted-files")
+    .download(record.storage_path);
 
-        if (!encryptedFile) {
-            throw new Error("Encrypted file not found.");
-        }
+// Diagnostic must come AFTER the download declaration
+console.log("QR STORAGE DOWNLOAD RESULT:", {
+    downloaded: Boolean(encryptedFile),
+    size: encryptedFile?.size,
+    type: encryptedFile?.type,
+    error: downloadError?.message || null
+});
 
-        const encryptedData = await encryptedFile.arrayBuffer();
+if (downloadError) {
+    console.error("Storage Download Diagnostic:", {
+        message: downloadError.message,
+        status: downloadError.status,
+        statusCode: downloadError.statusCode
+    });
 
+    throw downloadError;
+}
+
+if (!encryptedFile) {
+    throw new Error("Encrypted file not found.");
+}
+
+const encryptedData = await encryptedFile.arrayBuffer();
         // Step 4: Derive encryption key
         debugStep = "Creating decryption key";
 
@@ -1701,7 +1744,6 @@ function showAuthScreen() {
 
 function showWorkspace(user) {
     currentUser = user;
-    alert("Your Supabase User ID:\n" + user.id);
     el("authScreen")?.classList.add("hidden");
     if (el("appShell")) {
         el("appShell").style.display = "";
@@ -2049,7 +2091,7 @@ async function generateQR() {
   currentQR=id;
   el("qrPlaceholderText").textContent=t("qrReady");
   el("downloadBtn").disabled=false; if(el("shareBtn")) el("shareBtn").disabled=false;
-  saveHistory({id,file_name:fileName,content_type:type,created_at:new Date().toISOString()});
+  saveHistory();
   updateGenerationProgress(100,"stageDone");
   showMessage("message",t("qrSuccess"));
   el("qrPassword").value=""; el("confirmPassword").value="";
@@ -2222,28 +2264,8 @@ function downloadQR() {
  const a=document.createElement("a"); a.download="Secure-QR.png"; a.href=url; a.click();
 }
 
-function loadHistory() {
- const items=getHistory(), list=el("historyList"); if(!list) return;
- const search=(el("historySearch")?.value||"").trim().toLocaleLowerCase();
- list.replaceChildren();
- if(el("totalQRCount")) el("totalQRCount").textContent=items.length;
- if(el("historyCount")) el("historyCount").textContent=items.length;
- const filtered=items.filter(item=>(item.file_name||item.content_type||"").toLocaleLowerCase().includes(search));
- if(!filtered.length) { const p=document.createElement("p"); p.className="muted"; p.textContent=items.length?t("noSearchResults"):t("noHistoryText"); list.appendChild(p); return; }
- for(const item of filtered) {
-  const row=document.createElement("article"); row.className="history-item";
-  const info=document.createElement("div"); info.className="history-item-info";
-  const title=document.createElement("h3"); title.textContent=item.file_name||item.content_type||"Secure QR";
-  const date=document.createElement("p"); date.className="muted"; date.textContent=item.created_at?new Date(item.created_at).toLocaleString(currentLanguage):"";
-  info.append(title,date);
-  const actions=document.createElement("div"); actions.className="history-actions";
-  const open=document.createElement("button"); open.textContent=t("openQR"); open.addEventListener("click",()=>{window.location.href=buildSecureQRUrl(item.id);});
-  const share=document.createElement("button"); share.className="quiet-action"; share.textContent=t("share"); share.addEventListener("click",()=>shareSecureQR(item.id));
-  const rename=document.createElement("button"); rename.className="quiet-action"; rename.textContent=t("rename"); rename.addEventListener("click",()=>renameHistoryItem(item.id));
-  const del=document.createElement("button"); del.className="danger-action"; del.textContent=t("delete"); del.addEventListener("click",()=>deleteHistoryItem(item.id));
-  actions.append(open,share,rename,del); row.append(info,actions); list.appendChild(row);
- }
-}
+
+
 
 async function renameHistoryItem(id) {
     if (!currentUser?.id) {
@@ -2510,6 +2532,23 @@ function createAdminDashboard() {
                 <p id="adminOverviewStatus" class="muted">
                     Dashboard data connection is not configured yet.
                 </p>
+                <div class="settings-row">
+    <div>
+        <h3>Registered Profiles</h3>
+        <p class="muted">Users who created a profile</p>
+    </div>
+    <strong id="adminProfileCount">Loading...</strong>
+</div>
+
+<h3 style="margin-top:25px;">User Profiles</h3>
+
+<p id="adminProfilesStatus" class="muted">
+    Loading profiles...
+</p>
+
+<div id="adminProfilesGrid"
+     style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:15px;">
+</div>
             </div>
 
             <!-- USERS -->
@@ -3374,16 +3413,8 @@ async function loadAdminQRRecords() {
     }
 }
 
-// Load QR records when QR Management tab opens
-document.addEventListener("click", event => {
-    const qrTab = event.target.closest(
-        '[data-admin-tab="qrs"]'
-    );
 
-    if (qrTab) {
-        loadAdminQRRecords();
-    }
-});
+
 // ==========================================
 // ADMIN - LIVE OVERVIEW STATISTICS
 // ==========================================
@@ -3437,9 +3468,136 @@ document.addEventListener("click", event => {
         '[data-admin-tab="overview"]'
     );
 
-    if (tab) loadAdminOverviewStats();
+    if (tab) {
+    loadAdminOverviewStats();
+    loadAdminProfilesOverview();
+}
 });
+// ==========================================
+// ADMIN - PROFILE PHOTO GALLERY
+// ==========================================
 
+async function loadAdminProfilesOverview() {
+    if (!isCurrentUserAdmin) return;
+
+    const countElement = document.getElementById("adminProfileCount");
+    const grid = document.getElementById("adminProfilesGrid");
+    const status = document.getElementById("adminProfilesStatus");
+
+    if (!countElement || !grid || !status) return;
+
+    status.textContent = "Loading profiles...";
+    grid.replaceChildren();
+
+    try {
+        const [countResult, profilesResult] = await Promise.all([
+            db.rpc("admin_get_profile_count"),
+
+            db.rpc("admin_list_profiles_with_photos", {
+                p_limit: 100,
+                p_offset: 0
+            })
+        ]);
+
+        if (countResult.error) throw countResult.error;
+        if (profilesResult.error) throw profilesResult.error;
+
+        const profiles = profilesResult.data || [];
+
+        countElement.textContent =
+            Number(countResult.data || 0).toLocaleString();
+
+        if (!profiles.length) {
+            status.textContent = "No profiles created yet.";
+            return;
+        }
+
+        status.textContent =
+            `Showing ${profiles.length} profiles.`;
+
+        for (const profile of profiles) {
+            let photoURL = profile.avatar_url || null;
+
+            if (profile.avatar_path) {
+                const { data, error } = await db.storage
+                    .from("profile-photos")
+                    .createSignedUrl(profile.avatar_path, 3600);
+
+                if (error) {
+                    console.warn("Profile photo error:", error);
+                } else {
+                    photoURL = data.signedUrl;
+                }
+            }
+
+            const card = document.createElement("article");
+
+            Object.assign(card.style, {
+                padding: "16px",
+                border: "1px solid rgba(150,150,150,0.25)",
+                borderRadius: "14px",
+                textAlign: "center",
+                minWidth: "0"
+            });
+
+            const image = document.createElement("img");
+
+            image.alt = "Profile photo";
+            image.src = photoURL || "";
+
+            Object.assign(image.style, {
+                width: "76px",
+                height: "76px",
+                borderRadius: "50%",
+                objectFit: "cover",
+                background: "#252b40",
+                marginBottom: "12px"
+            });
+
+            image.onerror = () => {
+                image.style.display = "none";
+            };
+
+            const name = document.createElement("h3");
+
+            name.textContent =
+                profile.full_name || "Unnamed User";
+
+            const email = document.createElement("p");
+
+            email.textContent =
+                profile.email || "No email";
+
+            email.className = "muted";
+            email.style.overflowWrap = "anywhere";
+
+            const details = document.createElement("p");
+
+            details.className = "muted";
+            details.textContent =
+                `Age: ${profile.age ?? "—"} | Gender: ${profile.gender || "—"}`;
+
+            const date = document.createElement("p");
+
+            date.className = "muted";
+            date.textContent = profile.registered_at
+                ? new Date(profile.registered_at).toLocaleDateString()
+                : "";
+
+            if (photoURL) card.appendChild(image);
+
+            card.append(name, email, details, date);
+
+            grid.appendChild(card);
+        }
+
+    } catch (error) {
+        console.error("Admin profile gallery error:", error);
+
+        status.textContent =
+            "Unable to load profiles: " + error.message;
+    }
+}
 // Load statistics automatically when Admin opens
 const previousAdminWorkspaceStats = showWorkspace;
 
@@ -3447,8 +3605,9 @@ showWorkspace = async function(user) {
     await previousAdminWorkspaceStats(user);
 
     if (isCurrentUserAdmin) {
-        loadAdminOverviewStats();
-    }
+    loadAdminOverviewStats();
+    loadAdminProfilesOverview();
+}
 };
 // ==========================================
 // ADMIN - LIVE STORAGE MANAGEMENT
