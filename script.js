@@ -1515,24 +1515,7 @@ function handleScannedQR(value) {
 // LOCAL HISTORY
 // =========================================
 
-function loadHistory() {
-    const historyItems = getHistory();
-    const list = el("historyList");
 
-    list.innerHTML = "";
-
-    el("totalQRCount").textContent = historyItems.length;
-    el("historyCount").textContent = historyItems.length;
-
-    if (!historyItems.length) {
-        const empty = document.createElement("p");
-
-        empty.className = "muted";
-        empty.textContent = t("noHistoryText");
-
-        list.appendChild(empty);
-        return;
-    }
 
     historyItems.forEach(item => {
         const div = document.createElement("div");
@@ -1569,7 +1552,7 @@ function loadHistory() {
 
         list.appendChild(div);
     });
-}
+
 
 // =========================================
 // THEME
