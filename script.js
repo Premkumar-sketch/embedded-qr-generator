@@ -1603,13 +1603,15 @@ function handleScannedQR(value) {
 // =========================================
 
 async function loadHistory() {
-    const list = el("historyList");
-    if (!list) return;
+   const list = el("historyList");
+if (!list) return;
 
-    list.replaceChildren();
+list.replaceChildren();
 
-    if (!currentUser?.id) return;
+if (!currentUser?.id) return;
 
+showHistorySkeleton(list);
+showHistorySkeleton(list);
     try {
         const { data: items, error } = await db
             .from("secure_qr")
@@ -1618,7 +1620,7 @@ async function loadHistory() {
             .order("created_at", { ascending: false });
 
         if (error) throw error;
-
+list.replaceChildren();
         if (el("totalQRCount"))
             el("totalQRCount").textContent = items.length;
 
@@ -3301,6 +3303,7 @@ async function loadAdminUsers() {
     tbody.innerHTML = "";
 
     const loadingRow = document.createElement("tr");
+    loadingRow.className = "skeleton-table-row";
     const loadingCell = document.createElement("td");
     loadingCell.colSpan = 6;
     loadingCell.textContent = "Loading users...";
@@ -4029,3 +4032,221 @@ function installQRExpiryControl() {
 }
 
 installQRExpiryControl();
+// ==========================================
+// SECURE QR — PROFESSIONAL FINISHING PACK
+// SVG ICONS + TOAST + MOBILE NAVIGATION
+// ==========================================
+
+
+// 1. PROFESSIONAL SIDEBAR SVG ICONS
+
+function installSecureQRIcons() {
+    const icons = {
+        dashboard: `<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>`,
+
+        generator: `<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h3M8 16h2M15 15v4M13 17h4"/>`,
+
+        scanner: `<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16M9 9v6M15 9v6"/>`,
+
+        history: `<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>`,
+
+        profile: `<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>`,
+
+        settings: `<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a8 8 0 0 1 .2 1.9Z"/>`
+    };
+
+    document.querySelectorAll("#appShell a[data-page]").forEach(link => {
+        const page = link.dataset.page;
+        const label = link.querySelector("span[data-i18n]");
+
+        if (!icons[page] || !label) return;
+        if (link.querySelector(".secure-nav-icon")) return;
+
+        // Remove the old text symbol without removing the label
+        [...link.childNodes].forEach(node => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                node.remove();
+            }
+        });
+
+        const icon = document.createElement("span");
+        icon.className = "secure-nav-icon";
+        icon.setAttribute("aria-hidden", "true");
+
+        icon.innerHTML = `
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.7"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+                ${icons[page]}
+            </svg>
+        `;
+
+        link.insertBefore(icon, label);
+    });
+}
+
+installSecureQRIcons();
+
+
+// 2. TOAST NOTIFICATIONS
+
+function installSecureQRToasts() {
+    let host = document.getElementById("secureQRToastHost");
+
+    if (!host) {
+        host = document.createElement("div");
+        host.id = "secureQRToastHost";
+        host.setAttribute("aria-live", "polite");
+        host.setAttribute("aria-atomic", "false");
+        document.body.appendChild(host);
+    }
+
+    window.secureQRToast = function(message, error = false) {
+        if (!message) return;
+
+        const toast = document.createElement("div");
+        toast.className = "secure-qr-toast";
+
+        const icon = document.createElement("span");
+        icon.className = "secure-toast-icon";
+        icon.textContent = error ? "!" : "✓";
+
+        const content = document.createElement("span");
+        content.className = "secure-toast-message";
+        content.textContent = message;
+
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "secure-toast-close";
+        close.textContent = "×";
+        close.setAttribute("aria-label", "Close notification");
+
+        toast.classList.toggle("toast-error", error);
+
+        toast.append(icon, content, close);
+        host.appendChild(toast);
+
+        let timer = setTimeout(removeToast, 4000);
+
+        function removeToast() {
+            clearTimeout(timer);
+            toast.classList.add("toast-leaving");
+            setTimeout(() => toast.remove(), 250);
+        }
+
+        close.addEventListener("click", removeToast);
+    };
+
+    // Preserve the existing status message behavior
+    if (!window._secureQRToastInstalled) {
+        const originalShowMessage = showMessage;
+
+        showMessage = function(id, message, error = false) {
+            originalShowMessage(id, message, error);
+
+            if (id === "message" && message) {
+                window.secureQRToast(message, error);
+            }
+        };
+
+        window._secureQRToastInstalled = true;
+    }
+}
+
+installSecureQRToasts();
+
+
+// 3. MOBILE SIDEBAR NAVIGATION
+
+function installSecureMobileNavigation() {
+    const app = document.getElementById("appShell");
+    const sidebar = app?.querySelector(".sidebar");
+    const topbar = app?.querySelector(".topbar");
+
+    if (!app || !sidebar || !topbar) return;
+    if (document.getElementById("secureQRMobileToggle")) return;
+
+    const toggle = document.createElement("button");
+    toggle.id = "secureQRMobileToggle";
+    toggle.type = "button";
+    toggle.className = "secure-mobile-toggle";
+    toggle.setAttribute("aria-label", "Open navigation menu");
+    toggle.setAttribute("aria-expanded", "false");
+
+    toggle.innerHTML = `
+        <svg viewBox="0 0 24 24"
+             width="23" height="23"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round">
+            <path d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+    `;
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "secure-mobile-backdrop";
+    backdrop.id = "secureMobileBackdrop";
+
+    document.body.appendChild(backdrop);
+    topbar.insertBefore(toggle, topbar.firstChild);
+
+    function openMenu() {
+        document.body.classList.add("secure-mobile-nav-open");
+        toggle.setAttribute("aria-expanded", "true");
+        toggle.setAttribute("aria-label", "Close navigation menu");
+    }
+
+    function closeMenu() {
+        document.body.classList.remove("secure-mobile-nav-open");
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-label", "Open navigation menu");
+    }
+
+    toggle.addEventListener("click", () => {
+        const isOpen = document.body.classList.contains(
+            "secure-mobile-nav-open"
+        );
+
+        isOpen ? closeMenu() : openMenu();
+    });
+
+    backdrop.addEventListener("click", closeMenu);
+
+    sidebar.addEventListener("click", event => {
+        if (event.target.closest("a[data-page]")) {
+            closeMenu();
+        }
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeMenu();
+    });
+
+    window.addEventListener("resize", () => {
+        if (window.innerWidth > 800) closeMenu();
+    });
+}
+
+installSecureMobileNavigation();
+
+console.log("Secure QR Professional Finishing Pack Loaded");
+function showHistorySkeleton(list) {
+    list.innerHTML = "";
+
+    for (let i = 0; i < 3; i++) {
+        const row = document.createElement("div");
+        row.className = "history-skeleton";
+
+        row.innerHTML = `
+            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line skeleton-date"></div>
+            <div class="skeleton-line skeleton-actions"></div>
+        `;
+
+        list.appendChild(row);
+    }
+}
