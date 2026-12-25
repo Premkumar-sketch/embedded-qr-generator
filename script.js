@@ -3492,7 +3492,16 @@ async function loadAdminQRRecords() {
         tbody.appendChild(row);
     }
 }
+// Load QR records when Admin opens QR Management
+document.addEventListener("click", event => {
+    const qrTab = event.target.closest(
+        '[data-admin-tab="qrs"]'
+    );
 
+    if (qrTab) {
+        loadAdminQRRecords();
+    }
+});
 
 
 // ==========================================
