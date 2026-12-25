@@ -3447,3 +3447,35 @@ body.light .qr-placeholder {
         padding: 14px 11px;
     }
 }
+
+/* =========================================
+   SECURE QR — SINGLE PAGE DISPLAY FIX
+   Show only the currently selected page
+========================================= */
+
+#appShell .main-content .page-view:not(.active) {
+    display: none !important;
+}
+
+/* Keep the selected page visible */
+#appShell .main-content .page-view.active {
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+/* Dashboard layout */
+#dashboard.page-view.active {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Generator layout */
+#generator.page-view.active {
+    display: grid;
+}
+
+/* Scanner and History */
+#scanner.page-view.active,
+#history.page-view.active {
+    display: block;
+}
