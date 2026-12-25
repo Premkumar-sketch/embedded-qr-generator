@@ -3248,3 +3248,202 @@ body.light .qr-placeholder {
         transition: none !important;
     }
 }
+
+/* ==========================================
+   SECURE QR — DASHBOARD MOBILE REDESIGN V1
+   Dashboard only | Existing functions preserved
+========================================== */
+
+@media (max-width: 768px) {
+
+    /* Main mobile workspace */
+    #appShell .main-content {
+        width: 100%;
+        min-width: 0;
+        padding: 16px 14px 90px;
+        box-sizing: border-box;
+    }
+
+    /* Dashboard layout */
+    #dashboard.page-view.active {
+        display: flex;
+        flex-direction: column;
+        gap: 17px;
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    #dashboard > * {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* Welcome banner */
+    #dashboard :is(
+        .welcome-banner,
+        .dashboard-banner,
+        .hero-banner,
+        .welcome-card,
+        .dashboard-hero
+    ),
+    #dashboard > :first-child {
+        width: 100%;
+        padding: 23px 19px;
+        border-radius: 20px;
+        overflow: hidden;
+        box-sizing: border-box;
+        background:
+            radial-gradient(
+                circle at top right,
+                rgba(125, 100, 255, 0.30),
+                transparent 48%
+            ),
+            linear-gradient(
+                140deg,
+                #20264a,
+                #171b35 65%,
+                #251d4b
+            );
+        border: 1px solid rgba(155, 140, 255, 0.20);
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+    }
+
+    #dashboard h1,
+    #dashboard h2,
+    #dashboard h3,
+    #dashboard p {
+        overflow-wrap: anywhere;
+    }
+
+    #dashboard :is(.welcome-banner, .dashboard-banner, .hero-banner) h1,
+    #dashboard :is(.welcome-card, .dashboard-hero) h1 {
+        font-size: clamp(25px, 7vw, 34px);
+        line-height: 1.2;
+        margin: 10px 0;
+        letter-spacing: -0.7px;
+    }
+
+    #dashboard :is(.welcome-banner, .dashboard-banner, .hero-banner) p,
+    #dashboard :is(.welcome-card, .dashboard-hero) p {
+        font-size: 14px;
+        line-height: 1.65;
+        color: #c3c8e2;
+        max-width: 100%;
+    }
+
+    /* Create QR button */
+    #dashboard a[href="#generator"],
+    #dashboard [data-page="generator"] {
+        min-height: 46px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 17px;
+        margin-top: 12px;
+        border-radius: 12px;
+        background: linear-gradient(110deg, #7567f8, #9278ff);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        box-sizing: border-box;
+    }
+
+    /* Dashboard statistics arrangement */
+    #dashboard :is(
+        .stats-grid,
+        .dashboard-stats,
+        .stat-grid,
+        .stats-cards,
+        .dashboard-grid,
+        .metrics-grid
+    ) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* Individual statistic cards */
+    #dashboard :is(
+        .stat-card,
+        .stat-item,
+        .metric-card,
+        .dashboard-card
+    ),
+    #dashboard :is(div, article):has(> #totalQRCount),
+    #dashboard :is(div, article):has(> #historyCount) {
+        min-width: 0;
+        padding: 17px 14px;
+        border-radius: 17px;
+        background: linear-gradient(
+            145deg,
+            #1e2540,
+            #171d33
+        );
+        border: 1px solid rgba(145, 155, 205, 0.13);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+        box-sizing: border-box;
+    }
+
+    #dashboard #totalQRCount,
+    #dashboard #historyCount {
+        display: block;
+        margin: 9px 0 3px;
+        color: #ffffff;
+        font-size: clamp(25px, 7vw, 32px);
+        font-weight: 800;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+    }
+
+    #dashboard .muted {
+        color: #aab2d0;
+    }
+
+    /* Remove horizontal overflow */
+    #dashboard,
+    #dashboard * {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    #dashboard img,
+    #dashboard svg {
+        max-width: 100%;
+    }
+}
+
+/* Smaller phones */
+@media (max-width: 380px) {
+
+    #appShell .main-content {
+        padding-left: 11px;
+        padding-right: 11px;
+    }
+
+    #dashboard :is(
+        .welcome-banner,
+        .dashboard-banner,
+        .hero-banner,
+        .welcome-card,
+        .dashboard-hero
+    ) {
+        padding: 19px 15px;
+    }
+
+    #dashboard :is(
+        .stat-card,
+        .stat-item,
+        .metric-card,
+        .dashboard-card
+    ) {
+        padding: 14px 11px;
+    }
+}
