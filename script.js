@@ -2334,9 +2334,9 @@ function downloadQR() {
  if(!url) return showMessage("message",t("generateFirst"),true);
  const a=document.createElement("a"); a.download="Secure-QR.png"; a.href=url; a.click();
 }
-
-
-
+// ==========================================
+// QR HISTORY - RENAME
+// ==========================================
 
 async function renameHistoryItem(id) {
     if (!currentUser?.id) {
@@ -2344,45 +2344,55 @@ async function renameHistoryItem(id) {
         return;
     }
 
-    const next = window.prompt(
-        t("rename"),
-        "Secure QR"
-    );
-
-    if (next === null) return;
-
-    const name = next.trim();
-
-    if (!name) return;
-
     try {
-        const { data, error } = await db
+        const { data: existing, error: readError } = await db
+            .from("secure_qr")
+            .select("id, file_name, content_type")
+            .eq("id", id)
+            .eq("owner_id", currentUser.id)
+            .maybeSingle();
+
+        if (readError) throw readError;
+        if (!existing) throw new Error("QR record not found.");
+
+        const next = window.prompt(
+            t("rename"),
+            existing.file_name || existing.content_type || "Secure QR"
+        );
+
+        if (next === null) return;
+
+        const name = next.trim();
+
+        if (!name) {
+            showMessage("message", "Please enter a valid name.", true);
+            return;
+        }
+
+        const { data: updated, error: updateError } = await db
             .from("secure_qr")
             .update({ file_name: name })
             .eq("id", id)
             .eq("owner_id", currentUser.id)
-            .select("id");
+            .select("id, file_name")
+            .maybeSingle();
 
-        if (error) throw error;
-
-        if (!data || data.length === 0) {
-            throw new Error("QR not found or permission denied.");
-        }
+        if (updateError) throw updateError;
+        if (!updated) throw new Error("QR name was not updated.");
 
         await loadHistory();
-
         showMessage("message", t("renamed"));
 
     } catch (error) {
-        console.error("QR rename error:", error);
-
-        showMessage(
-            "message",
-            error.message || "Unable to rename QR.",
-            true
-        );
+        console.error("QR Rename Error:", error);
+        showMessage("message", error.message || "Unable to rename QR.", true);
     }
 }
+
+
+// ==========================================
+// QR HISTORY - DELETE
+// ==========================================
 
 async function deleteHistoryItem(id) {
     if (!currentUser?.id) {
@@ -2393,7 +2403,7 @@ async function deleteHistoryItem(id) {
     if (!(await showDeleteConfirmation())) return;
 
     try {
-        // Find QR record belonging to current user
+        // Get QR record
         const { data: row, error: readError } = await db
             .from("secure_qr")
             .select("id, owner_id, storage_path")
@@ -2402,12 +2412,9 @@ async function deleteHistoryItem(id) {
             .maybeSingle();
 
         if (readError) throw readError;
+        if (!row) throw new Error("QR record not found.");
 
-        if (!row) {
-            throw new Error("QR not found or permission denied.");
-        }
-
-        // Delete QR database record
+        // Delete database record
         const { data: deleted, error: deleteError } = await db
             .from("secure_qr")
             .delete()
@@ -2416,34 +2423,36 @@ async function deleteHistoryItem(id) {
             .select("id");
 
         if (deleteError) throw deleteError;
-
         if (!deleted?.length) {
-            throw new Error("Unable to delete QR record.");
+            throw new Error("QR record could not be deleted.");
         }
 
-        // Delete encrypted file from Storage
-        const { error: storageError } = await db.storage
-            .from("encrypted-files")
-            .remove([row.storage_path]);
-
+        // Refresh history
         await loadHistory();
 
-        if (storageError) {
-            console.error("Storage cleanup error:", storageError);
+        // Remove encrypted file
+        if (row.storage_path) {
+            const { error: storageError } = await db.storage
+                .from("encrypted-files")
+                .remove([row.storage_path]);
 
-            showMessage(
-                "message",
-                "QR record deleted, but encrypted file cleanup failed: " +
-                storageError.message,
-                true
-            );
-            return;
+            if (storageError) {
+                console.error("Storage Delete Error:", storageError);
+
+                showMessage(
+                    "message",
+                    "QR deleted, but encrypted file cleanup failed: " +
+                    storageError.message,
+                    true
+                );
+                return;
+            }
         }
 
         showMessage("message", t("deleted"));
 
     } catch (error) {
-        console.error("QR deletion error:", error);
+        console.error("QR Delete Error:", error);
 
         showMessage(
             "message",
