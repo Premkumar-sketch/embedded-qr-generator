@@ -4223,3 +4223,116 @@ textarea {
 #decryptPanel.page-view.active {
     display: block !important;
 }
+
+/* =================================
+   SECURE QR — DARK MODE FIX
+================================= */
+
+body:not(.light) {
+    --background: #111827;
+    --sidebar: #172033;
+    --panel: #1c2739;
+    --panel-soft: #243146;
+    --text: #f3f4f6;
+    --muted: #a0aabc;
+    --border: #303c50;
+    --primary: #f39a27;
+    --primary-hover: #df8516;
+    --shadow: 0 5px 20px rgba(0,0,0,.15);
+
+    background: #111827 !important;
+    color: #f3f4f6 !important;
+}
+
+body:not(.light) .sidebar,
+body:not(.light) .panel,
+body:not(.light) .stat-card,
+body:not(.light) .auth-card,
+body:not(.light) .confirm-dialog {
+    background: #1c2739 !important;
+    color: #f3f4f6 !important;
+    border-color: #303c50 !important;
+}
+
+body:not(.light) .main-content {
+    background: #111827 !important;
+}
+
+body:not(.light) .topbar {
+    border-color: #303c50;
+}
+
+body:not(.light) .topbar h2,
+body:not(.light) .panel h2,
+body:not(.light) .panel h3,
+body:not(.light) .stat-card h2,
+body:not(.light) .auth-card h1,
+body:not(.light) .logo {
+    color: #f3f4f6 !important;
+}
+
+body:not(.light) label,
+body:not(.light) .account-email {
+    color: #d1d5db;
+}
+
+body:not(.light) input,
+body:not(.light) select,
+body:not(.light) textarea {
+    background: #243146 !important;
+    color: #f3f4f6 !important;
+    border-color: #3a465a !important;
+}
+
+body:not(.light) .qr-placeholder,
+body:not(.light) .history-item,
+body:not(.light) .profile-card,
+body:not(.light) #profileEditForm,
+body:not(.light) .privacy-box {
+    background: #243146 !important;
+    border-color: #3a465a !important;
+}
+
+body:not(.light) .secondary-btn,
+body:not(.light) .primary-btn {
+    color: #fff !important;
+}
+
+body:not(.light) .outline-btn,
+body:not(.light) .logout-btn,
+body:not(.light) .google-btn {
+    background: #243146 !important;
+    color: #f3f4f6 !important;
+    border-color: #3a465a !important;
+}
+
+body:not(.light) .sidebar nav a {
+    color: #c0c8d5;
+}
+
+body:not(.light) .sidebar nav a.active {
+    background: #f39a27;
+    color: #fff;
+}
+
+body:not(.light) .security-note {
+    background: #173b32;
+    color: #72d6ad;
+    border-color: #285b4c;
+}
+
+body:not(.light) .auth-screen {
+    background: #111827 !important;
+}
+
+body:not(.light) .welcome-banner {
+    background: linear-gradient(110deg,#b96e12,#ed9c32);
+}
+
+body:not(.light) .qr-placeholder #qrcode {
+    background: #fff;
+}
+
+body:not(.light) .sidebar {
+    background: #172033 !important;
+}
