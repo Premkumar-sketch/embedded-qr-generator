@@ -4250,36 +4250,3 @@ function showHistorySkeleton(list) {
         list.appendChild(row);
     }
 }
-// Hamburger navigation
-const menuToggle = document.getElementById("menuToggle");
-const menuOverlay = document.getElementById("menuOverlay");
-
-function closeMenu() {
-    document.body.classList.remove("menu-open", "menu-closed");
-    menuToggle.setAttribute("aria-expanded", "false");
-}
-
-menuToggle.addEventListener("click", () => {
-    const isOpen = document.body.classList.contains("menu-open") ||
-                   !document.body.classList.contains("menu-closed");
-
-    if (window.innerWidth <= 760) {
-        document.body.classList.toggle("menu-open");
-        menuToggle.setAttribute(
-            "aria-expanded",
-            document.body.classList.contains("menu-open")
-        );
-    } else {
-        document.body.classList.toggle("menu-closed");
-        menuToggle.setAttribute(
-            "aria-expanded",
-            !document.body.classList.contains("menu-closed")
-        );
-    }
-});
-
-menuOverlay.addEventListener("click", closeMenu);
-
-document.querySelectorAll(".sidebar nav a").forEach(link => {
-    link.addEventListener("click", closeMenu);
-});
